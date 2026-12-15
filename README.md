@@ -8,6 +8,7 @@ A bilingual personal portfolio built with React and TypeScript. It presents prof
 - Vite for development and production builds
 - React Router for client-side routes
 - styled-components for component styling and themes
+- Tailwind CSS for opt-in utility classes and Storybook for isolated UI development
 - Motion and GSAP for interface animation
 - React Hook Form for contact form handling
 - React PDF, React Icons, and Hugeicons
@@ -48,6 +49,11 @@ npm run dev
 ```
 
 Vite prints the local development URL when the server starts.
+
+Run Storybook with `npm run storybook`. The preview uses the existing global styles,
+language provider, and selectable light/dark themes. Tailwind utilities use the
+`tw:` prefix (for example, `tw:flex`) to avoid collisions with existing classes.
+Tailwind Preflight is disabled to preserve the current global styles.
 
 ## Testing
 

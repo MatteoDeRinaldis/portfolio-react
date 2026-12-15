@@ -1,5 +1,6 @@
 import React, { StrictMode } from 'react';
 import ReactDOM from 'react-dom/client';
+import './styles/tailwind.css';
 import App from './App';
 
 const rootElement = document.getElementById('root');

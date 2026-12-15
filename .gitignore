@@ -9,6 +9,7 @@
 # production
 /build
 /dist
+/storybook-static
 
 # environment variables
 .env
