@@ -31,6 +31,8 @@ export type ProfessionalExperience = {
   projects: ProjectExperience[];
 };
 
+export type PersonalProject = Pick<ProjectExperience, 'client' | 'description' | 'technologies'>;
+
 const skillCategoriesByLanguage: Record<Language, SkillCategory[]> = {
   it: [
     {
@@ -425,8 +427,39 @@ const professionalExperiencesByLanguage: Record<Language, ProfessionalExperience
   ],
 };
 
+const personalProjectTechnologies = {
+  Kakebo: ['React Native', 'Expo', 'TypeScript'],
+  'SOS — Safe Outdoor Signal': ['React Native', 'Expo', 'TypeScript'],
+  BUGSHOT: ['React Native', 'Expo', 'TypeScript'],
+  'BioHug Podcast': ['React', 'JavaScript', 'Supabase'],
+};
+
+const personalProjectsByLanguage: Record<Language, PersonalProject[]> = {
+  it: ([
+    ['Kakebo', "Un'app per la gestione delle finanze personali ispirata al metodo giapponese Kakebo. Sviluppata con React Native ed Expo, permette di gestire più profili, entrate, uscite, categorie, report mensili e annuali e backup locali in JSON."],
+    ['SOS — Safe Outdoor Signal', "Un'app per le emergenze sviluppata con React Native ed Expo, progettata per funzionare senza connessione Internet. Permette di avviare chiamate o SMS verso un contatto selezionato, con la possibilità di includere le coordinate GPS."],
+    ['BUGSHOT', 'Un gioco arcade minimalista per dispositivi mobili, sviluppato con React Native ed Expo. Il giocatore deve eliminare gli insetti ostili, evitare quelli innocui e superare livelli sempre più difficili, mettendo alla prova velocità e precisione.'],
+    ['BioHug Podcast', "Un'applicazione di supporto alle registrazioni del podcast BioHug, sviluppata con React ed Electron. Presenta parole chiave animate e contenuti visivi dedicati a etimologia, approfondimenti scientifici e citazioni, con dati gestiti tramite Supabase."],
+  ] satisfies [keyof typeof personalProjectTechnologies, string][]).map(([client, description]) => ({
+    client,
+    description,
+    technologies: personalProjectTechnologies[client],
+  })),
+  en: ([
+    ['Kakebo', 'A personal finance app inspired by the Japanese Kakebo budgeting method. Built with React Native and Expo, it supports multiple profiles, income and expense tracking, categories, monthly and yearly reports, and local JSON backups.'],
+    ['SOS — Safe Outdoor Signal', 'An offline-first emergency app built with React Native and Expo. It helps users initiate emergency calls or SMS messages to a selected contact, optionally including GPS coordinates, without requiring an internet connection.'],
+    ['BUGSHOT', 'A minimalist mobile arcade game built with React Native and Expo. Players eliminate hostile bugs, avoid harmless ones and progress through increasingly challenging levels where speed, precision and limited lives make the difference.'],
+    ['BioHug Podcast', 'A React and Electron companion app for podcast recordings. It presents animated keywords and visual content organized around etymology, scientific insights and quotations, with episode data managed through Supabase.'],
+  ] satisfies [keyof typeof personalProjectTechnologies, string][]).map(([client, description]) => ({
+    client,
+    description,
+    technologies: personalProjectTechnologies[client],
+  })),
+};
+
 export const skillCategories = skillCategoriesByLanguage.it;
 export const professionalExperiences = professionalExperiencesByLanguage.it;
 
 export const getLocalizedSkillCategories = (language: Language) => skillCategoriesByLanguage[language];
 export const getLocalizedProfessionalExperiences = (language: Language) => professionalExperiencesByLanguage[language];
+export const getLocalizedPersonalProjects = (language: Language) => personalProjectsByLanguage[language];
