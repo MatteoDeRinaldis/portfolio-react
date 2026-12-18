@@ -128,7 +128,7 @@ const ContactLayout = styled.div`
   align-items: stretch;
   gap: ${({ theme }) => theme.spacing[6]};
 
-  @media (max-width: ${({ theme }) => theme.breakpoints.desktop}) {
+  @media (max-width: ${({ theme }) => theme.breakpoints.compact}) {
     grid-template-columns: minmax(0, 1fr);
     gap: ${({ theme }) => theme.spacing[8]};
   }
@@ -137,6 +137,8 @@ const ContactLayout = styled.div`
 const ContentSection = styled.section`
   margin-bottom: ${({ theme }) => theme.spacing[8]};
   scroll-margin-top: 4rem;
+
+  > p { text-align: justify; }
 `;
 
 const SectionNumber = styled.span`
@@ -257,6 +259,11 @@ const ContactDetails = styled.dl`
     font-size: ${({ theme }) => theme.fontSizes.sm};
     font-weight: ${({ theme }) => theme.fontWeights.medium};
     overflow-wrap: anywhere;
+  }
+
+  @media (min-width: 769px) and (max-width: ${({ theme }) => theme.breakpoints.compact}) {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-template-rows: auto;
   }
 `;
 

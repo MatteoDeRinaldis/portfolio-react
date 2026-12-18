@@ -949,6 +949,7 @@ const Reveal = styled.span`
   align-self: start;
   color: ${({ theme }) => theme.colors.textLight};
   font: 0.8rem/1.45 ${({ theme }) => theme.fonts.primary};
+  text-align: justify;
   transition: grid-template-rows 180ms ease;
   padding-left: 2.1rem;
 

@@ -100,6 +100,7 @@ const sharedTheme = {
   breakpoints: {
     mobile: '768px',
     mobilePortrait: '(max-width: 768px) and (orientation: portrait)',
+    compact: '1279px',
     desktop: '1024px',
     wide: '1280px',
   },

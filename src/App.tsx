@@ -1,4 +1,4 @@
-import React, { FC, useEffect, useState } from 'react';
+import React, { FC, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { ThemeProvider } from 'styled-components';
 import { BrowserRouter, Link, Routes, Route, useLocation, useNavigate } from 'react-router-dom';
 import { Document as PdfViewerDocument, Page, pdfjs } from 'react-pdf';
@@ -38,6 +38,10 @@ const AppLayout = styled.div`
   min-width: 0;
   overflow-x: clip;
   background-color: ${({ theme }) => theme.mode === 'dark' ? '#171a1b' : theme.colors.background};
+
+  @media (max-width: ${({ theme }) => theme.breakpoints.compact}) {
+    padding-bottom: var(--footer-height, 5rem);
+  }
 `;
 
 const MainContent = styled.main`
@@ -102,6 +106,28 @@ const LegalFooter = styled.footer`
   a:focus-visible, button:focus-visible { outline: 1px solid #9bdad7; outline-offset: 3px; }
   button:disabled { opacity: 0.6; cursor: wait; }
   [role='alert'] { flex-basis: 100%; color: ${({ theme }) => theme.colors.error}; }
+
+  @media (max-width: ${({ theme }) => theme.breakpoints.compact}) {
+    position: fixed;
+    z-index: 20;
+    right: 0;
+    bottom: 0;
+    left: 0;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 0.5rem;
+    padding: 0.75rem 1rem calc(0.75rem + env(safe-area-inset-bottom, 0px));
+    background-color: ${({ theme }) => theme.mode === 'dark' ? '#171a1b' : theme.colors.background};
+
+    .legal-copy { display: contents; }
+    .copyright { grid-column: 1 / -1; }
+    .legal-separator { display: none; }
+    nav { justify-content: flex-end; gap: 0.75rem; }
+  }
+
+  @media (min-width: 769px) and (max-width: ${({ theme }) => theme.breakpoints.compact}) {
+    padding-inline: clamp(1rem, 2vw, 2rem);
+  }
 `;
 
 const CvDownloadError = styled.p`
@@ -223,7 +249,28 @@ const AppContent: FC = () => {
   const [isCvOpen, setIsCvOpen] = useState(false);
   const [numCvPages, setNumCvPages] = useState<number>();
   const [cvLastModified, setCvLastModified] = useState<string | null>();
+  const footerRef = useRef<HTMLElement>(null);
   const effectiveThemeMode = interfaceConfig.fixedTheme ?? themeMode;
+
+  useLayoutEffect(() => {
+    const footer = footerRef.current;
+    if (!footer) return undefined;
+
+    const updateFooterHeight = () => {
+      document.documentElement.style.setProperty('--mobile-footer-height', `${footer.getBoundingClientRect().height}px`);
+    };
+
+    updateFooterHeight();
+    const observer = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(updateFooterHeight);
+    observer?.observe(footer);
+    window.addEventListener('resize', updateFooterHeight);
+
+    return () => {
+      observer?.disconnect();
+      window.removeEventListener('resize', updateFooterHeight);
+      document.documentElement.style.removeProperty('--mobile-footer-height');
+    };
+  }, []);
 
   useEffect(() => {
     document.documentElement.dataset.theme = effectiveThemeMode;
@@ -354,9 +401,10 @@ const AppContent: FC = () => {
               <Route path="/privacy-policy" element={neuralInterface} />
             </Routes>
           </MainContent>
-          <LegalFooter>
-            <span>
-              © 2026 Matteo De Rinaldis · {t('common.allRightsReserved')} |{' '}
+          <LegalFooter ref={footerRef}>
+            <span className="legal-copy">
+              <span className="copyright">© 2026 Matteo De Rinaldis · {t('common.allRightsReserved')}</span>
+              <span className="legal-separator"> |{' '}</span>
               <Link to="/privacy-policy" state={{ backgroundLocation: location }}>{t('common.privacyPolicy')}</Link>
             </span>
             <nav aria-label="Legal and social links">

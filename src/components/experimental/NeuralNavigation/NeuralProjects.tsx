@@ -350,6 +350,12 @@ const Tab = styled.button`
 const CompanyTabList = styled(TabList)`
   justify-content: flex-end;
   margin-left: auto;
+
+  @media (max-width: ${({ theme }) => theme.breakpoints.compact}) {
+    width: 100%;
+    justify-content: space-between;
+    margin-left: 0;
+  }
 `;
 
 const CompanyDetails = styled.p`
@@ -428,6 +434,10 @@ const ProfessionalDescription = styled(ProjectDescription)`
   scrollbar-width: thin;
 
   &:focus-visible { outline: 1px solid var(--neural-accent); outline-offset: -1px; }
+
+  @media (max-width: ${({ theme }) => theme.breakpoints.compact}) {
+    overscroll-behavior-y: auto;
+  }
 `;
 
 const CompactTechnologyList = styled(NeuralCardBadgeList)<{ $count: number }>`
@@ -447,5 +457,9 @@ const CompactTechnologyList = styled(NeuralCardBadgeList)<{ $count: number }>`
     font-size: ${({ $count, theme }) => $count >= 10 ? '0.675rem' : theme.fontSizes.xs};
   }
   &:focus-visible { outline: 1px solid var(--neural-accent); outline-offset: -1px; }
+
+  @media (max-width: ${({ theme }) => theme.breakpoints.compact}) {
+    overscroll-behavior-y: auto;
+  }
 `;
 

@@ -26,7 +26,7 @@ export const Prototype = styled.section<{ $application?: boolean }>`
     --neural-content-start: calc(43.5% + 20px);
   }
 
-  @media (max-width: ${({ theme }) => theme.breakpoints.mobile}) {
+  @media (max-width: ${({ theme }) => theme.breakpoints.compact}) {
     --neural-content-max-height: max(14rem, calc(100dvh - 10rem - var(--neural-footer-height)));
   }
 `;
@@ -96,6 +96,69 @@ export const Status = styled.div`
   @media (max-width: 480px) { font-size: 0; }
 `;
 
+const scrollCuePulse = keyframes`
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.35; }
+`;
+
+export const HomeScrollCue = styled.button`
+  display: none;
+
+  @media (max-width: 480px) {
+    position: absolute;
+    z-index: 10;
+    top: calc(432px + var(--neural-home-network-offset));
+    left: 50%;
+    display: grid;
+    place-items: center;
+    width: 44px;
+    height: 44px;
+    border: 1px solid var(--neural-line);
+    border-radius: 50%;
+    background: var(--neural-background);
+    color: var(--neural-accent);
+    cursor: pointer;
+    transform: translateX(-50%);
+
+    svg {
+      width: 1.25rem;
+      height: 1.25rem;
+      animation: ${scrollCuePulse} 1.8s ease-in-out infinite;
+    }
+
+    &:focus-visible { outline: 2px solid var(--neural-accent); outline-offset: 3px; }
+    @media (prefers-reduced-motion: reduce) { svg { animation: none; } }
+  }
+`;
+
+export const ScrollTopButton = styled.button<{ $visible: boolean }>`
+  display: none;
+
+  @media (max-width: ${({ theme }) => theme.breakpoints.compact}) {
+    position: fixed;
+    z-index: 10;
+    right: 1rem;
+    bottom: calc(var(--neural-footer-height) + 0.75rem);
+    display: grid;
+    place-items: center;
+    width: 44px;
+    height: 44px;
+    border: 1px solid var(--neural-line);
+    border-radius: 50%;
+    background: var(--neural-background);
+    color: var(--neural-accent);
+    cursor: pointer;
+    opacity: ${({ $visible }) => $visible ? 1 : 0};
+    visibility: ${({ $visible }) => $visible ? 'visible' : 'hidden'};
+    pointer-events: ${({ $visible }) => $visible ? 'auto' : 'none'};
+    transition: opacity 220ms ease, visibility 0s linear ${({ $visible }) => $visible ? '0s' : '220ms'};
+
+    svg { width: 1.25rem; height: 1.25rem; }
+    &:focus-visible { outline: 2px solid var(--neural-accent); outline-offset: 3px; }
+    @media (prefers-reduced-motion: reduce) { transition: none; }
+  }
+`;
+
 export const Stage = styled.div<{ $nodeCount: number; $showContent: boolean; $application?: boolean; $showHome?: boolean }>`
   position: relative;
   isolation: isolate;
@@ -103,8 +166,9 @@ export const Stage = styled.div<{ $nodeCount: number; $showContent: boolean; $ap
   min-height: ${({ $nodeCount, $application }) => $application
     ? `clamp(${$nodeCount * 60 + 100}px, calc(100dvh - 11rem - var(--neural-footer-height)), ${Math.max(580, $nodeCount * 90 + 160)}px)`
     : `${Math.max(580, $nodeCount * 90 + 160)}px`};
-  margin: 1rem auto 0;
-  @media (max-width: ${({ theme }) => theme.breakpoints.mobile}) {
+  margin: 1rem auto 1.5rem;
+  @media (max-width: ${({ theme }) => theme.breakpoints.compact}) {
+    --neural-home-network-offset: max(-24px, calc(min(35.75vw, 214.5px) - 240px + 0.6rem));
     display: ${({ $showHome }) => ($showHome ? 'flow-root' : 'block')};
     min-height: ${({ $nodeCount, $showContent }) => ($showContent ? 0 : Math.max(480, $nodeCount * 80 + 120))}px;
   }
@@ -116,13 +180,24 @@ export const Network = styled.div<{ $showContent: boolean; $showHome?: boolean }
   overflow: hidden;
   container-type: inline-size;
 
-  @media (max-width: ${({ theme }) => theme.breakpoints.mobile}) {
+  @media (max-width: ${({ theme }) => theme.breakpoints.compact}) {
     display: ${({ $showContent }) => ($showContent ? 'none' : 'block')};
     height: ${({ $showHome }) => ($showHome ? '480px' : 'auto')};
+    ${({ $showHome, theme }) => $showHome && css`
+      --neural-line: ${theme.mode === 'dark' ? 'rgba(155, 218, 215, 0.4)' : 'rgba(23, 96, 95, 0.55)'};
+      transform: translateY(var(--neural-home-network-offset));
+    `}
+  }
+
+  @media (min-width: 769px) and (max-width: ${({ theme }) => theme.breakpoints.compact}) {
+    ${({ $showHome }) => $showHome && css`
+      width: min(100%, 720px);
+      margin-inline: auto;
+    `}
   }
 `;
 
-export const PortraitFrame = styled.div<{ $application?: boolean }>`
+export const PortraitFrame = styled.div<{ $application?: boolean; $home?: boolean }>`
   position: absolute;
   z-index: 2;
   top: 50%;
@@ -144,6 +219,17 @@ export const PortraitFrame = styled.div<{ $application?: boolean }>`
     border-radius: 50%;
     content: '';
     pointer-events: none;
+  }
+
+  @media (max-width: ${({ theme }) => theme.breakpoints.compact}) {
+    ${({ $home }) => $home && css`width: min(71.5%, 429px);`}
+  }
+
+  @media (min-width: 769px) and (max-width: ${({ theme }) => theme.breakpoints.compact}) {
+    ${({ $home }) => $home && css`
+      left: 0.6rem;
+      transform: translate(0, -50%);
+    `}
   }
 `;
 
@@ -169,13 +255,24 @@ export const PortraitLink = styled(Link)`
   }
 `;
 
-export const Trace = styled.svg`
+export const Trace = styled.svg<{ $home?: boolean; $mobileScale: number; $tabletScale: number }>`
   position: absolute;
   z-index: 1;
   inset: 0;
   width: 100%;
   height: 100%;
   pointer-events: none;
+
+  @media (max-width: ${({ theme }) => theme.breakpoints.compact}) {
+    ${({ $home, $mobileScale }) => $home && css`width: ${$mobileScale * 100}%;`}
+  }
+
+  @media (min-width: 769px) and (max-width: ${({ theme }) => theme.breakpoints.compact}) {
+    ${({ $home, $tabletScale }) => $home && css`
+      width: ${$tabletScale * 100}%;
+      clip-path: inset(0 0 0 0.6rem);
+    `}
+  }
 `;
 
 export const Connection = styled(motion.line)<{ $active: boolean }>`
@@ -187,19 +284,32 @@ export const Connection = styled(motion.line)<{ $active: boolean }>`
   @media (prefers-reduced-motion: reduce) { transition: none; }
 `;
 
-export const NodeZone = styled.div`
+export const NodeZone = styled.div<{ $home?: boolean; $left: number; $mobileLeft: number; $tabletLeft: number }>`
   position: absolute;
   z-index: 3;
+  left: ${({ $left }) => $left}%;
   width: 22%;
   height: 48px;
   transform: translate(-5px, -50%);
 
-  @media (max-width: ${({ theme }) => theme.breakpoints.mobile}) {
+  @media (max-width: ${({ theme }) => theme.breakpoints.compact}) {
     width: 66%;
+    ${({ $home, $mobileLeft }) => $home && css`
+      left: ${$mobileLeft}%;
+      width: calc(100% - ${$mobileLeft}%);
+      transform: translate(-7px, -50%);
+    `}
+  }
+
+  @media (min-width: 769px) and (max-width: ${({ theme }) => theme.breakpoints.compact}) {
+    ${({ $home, $tabletLeft }) => $home && css`
+      left: ${$tabletLeft}%;
+      width: calc(100% - ${$tabletLeft}%);
+    `}
   }
 `;
 
-export const Node = styled.button<{ $active: boolean }>`
+export const Node = styled.button<{ $active: boolean; $home?: boolean }>`
   position: absolute;
   top: 0;
   display: flex;
@@ -246,8 +356,11 @@ export const Node = styled.button<{ $active: boolean }>`
     outline-offset: 3px;
   }
 
-  @media (max-width: ${({ theme }) => theme.breakpoints.mobile}) {
+  @media (max-width: ${({ theme }) => theme.breakpoints.compact}) {
     gap: 0.35rem;
+    ${({ $home }) => $home && css`
+      &::before { width: 14px; height: 14px; }
+    `}
   }
 
   @media (prefers-reduced-motion: reduce) {
@@ -260,10 +373,10 @@ export const NodeIndex = styled.span`
   color: var(--neural-accent);
   font: 0.62rem/1 ${({ theme }) => theme.fonts.mono};
 
-  @media (max-width: 1024px) { display: none; }
+  @media (max-width: ${({ theme }) => theme.breakpoints.compact}) { display: none; }
 `;
 
-export const NodeLabel = styled.span<{ $active: boolean }>`
+export const NodeLabel = styled.span<{ $active: boolean; $home?: boolean }>`
   display: inline-flex;
   align-items: center;
   flex: 0 1 auto;
@@ -282,6 +395,10 @@ export const NodeLabel = styled.span<{ $active: boolean }>`
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
+  }
+
+  @media (max-width: ${({ theme }) => theme.breakpoints.compact}) {
+    ${({ $home }) => $home && css`font-size: 1rem;`}
   }
 
   @media (prefers-reduced-motion: reduce) { transition: none; }
@@ -366,7 +483,7 @@ export const PanelFrame = styled.div<{ $home?: boolean }>`
     transform: translateY(-50%);
   }
 
-  @media (max-width: ${({ theme }) => theme.breakpoints.mobile}) {
+  @media (max-width: ${({ theme }) => theme.breakpoints.compact}) {
     position: relative;
     top: auto;
     left: auto;
@@ -390,11 +507,17 @@ export const Panel = styled.aside<{ $application?: boolean; $home?: boolean }>`
 
   &:focus-visible { outline: 1px solid var(--neural-accent); outline-offset: -1px; }
 
-  @media (max-width: ${({ theme }) => theme.breakpoints.mobile}) {
+  @media (max-width: ${({ theme }) => theme.breakpoints.compact}) {
     flex: 0 0 auto;
+    overflow-y: visible;
+    overscroll-behavior: auto;
     padding: ${({ $application, $home }) => $home
-      ? '1.5rem var(--neural-content-padding-right) 3rem 1rem'
-      : $application ? '0 var(--neural-content-padding-right) 3rem 1rem' : '0 var(--neural-content-padding-right) 3rem 0'};
+      ? '1.5rem 1rem 3rem'
+      : $application ? '0 1rem 3rem' : '0 0 3rem'};
+  }
+
+  @media (min-width: 769px) and (max-width: ${({ theme }) => theme.breakpoints.compact}) {
+    padding-inline: ${({ $application, $home }) => $application || $home ? 'clamp(1rem, 2vw, 2rem)' : '0'};
   }
 `;
 
@@ -412,7 +535,7 @@ export const BackButton = styled.button`
 
   &:focus-visible { outline: 1px solid var(--neural-accent); outline-offset: 4px; }
 
-  @media (max-width: ${({ theme }) => theme.breakpoints.mobile}) {
+  @media (max-width: ${({ theme }) => theme.breakpoints.compact}) {
     position: sticky;
     top: 0;
     z-index: 1;
@@ -425,7 +548,7 @@ export const BackButton = styled.button`
 export const PanelContent = styled.div`
   ${panelReveal}
 
-  @media (max-width: ${({ theme }) => theme.breakpoints.mobile}) { padding-top: 2rem; }
+  @media (max-width: ${({ theme }) => theme.breakpoints.compact}) { padding-top: 1rem; }
 `;
 
 export const PanelIndex = styled.p`
@@ -443,7 +566,7 @@ export const PanelHeading = styled.div`
   padding-top: 0.25rem;
   background: var(--neural-background);
 
-  @media (max-width: ${({ theme }) => theme.breakpoints.mobile}) {
+  @media (max-width: ${({ theme }) => theme.breakpoints.compact}) {
     top: 48px;
   }
 `;

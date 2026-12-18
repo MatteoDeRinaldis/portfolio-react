@@ -2,7 +2,9 @@ import { useEffect, useId, useMemo, useRef, useState, type ReactNode } from 'rea
 import { useReducedMotion } from 'motion/react';
 import type { IconType } from 'react-icons';
 import {
+  FiArrowDown,
   FiArrowLeft,
+  FiArrowUp,
   FiArrowUpRight,
   FiAward,
   FiBarChart2,
@@ -47,6 +49,7 @@ import {
   Header,
   HeaderLabel,
   HeaderTitle,
+  HomeScrollCue,
   LanguageButton,
   LanguageControls,
   Network,
@@ -66,6 +69,7 @@ import {
   PortraitFrame,
   PortraitLink,
   Prototype,
+  ScrollTopButton,
   SelectedContentLayout,
   Stage,
   Status,
@@ -82,6 +86,9 @@ type Props = {
   application?: boolean;
   showHome?: boolean;
 };
+
+const mobileNetworkScale = 2.7;
+const tabletNetworkScale = 3.35;
 
 const projectIcons: Record<string, IconType> = {
   Sisal: FiTarget,
@@ -163,13 +170,17 @@ export const NeuralNavigation = ({
   const [hoveredId, setHoveredId] = useState<string | null>(null);
   const [focusedId, setFocusedId] = useState<string | null>(null);
   const [homeActiveId, setHomeActiveId] = useState<string | null>(null);
+  const compactQuery = `(max-width: ${theme.breakpoints.compact})`;
+  const [isCompact, setIsCompact] = useState(() => typeof window !== 'undefined' && window.matchMedia(compactQuery).matches);
+  const [isAtTop, setIsAtTop] = useState(() => typeof window === 'undefined' || window.scrollY <= 0);
+  const [showScrollTop, setShowScrollTop] = useState(false);
   const panelId = useId();
   const panelTitleRef = useRef<HTMLHeadingElement>(null);
   const panelRef = useRef<HTMLElement>(null);
   const nodeRefs = useRef(new Map<string, HTMLElement>());
   const returnFocusRef = useRef<string | null>(null);
 
-  const expandedId = focusedId ?? selectedId;
+  const expandedId = isCompact ? null : focusedId ?? selectedId;
   const positionedNodes = nodes.map((node, index) => {
     const fraction = (index + 1) / (nodes.length + 1);
     const baseX = 19.5 + 3 * Math.sin(Math.PI * fraction);
@@ -186,15 +197,35 @@ export const NeuralNavigation = ({
   const activeId = hoveredId ?? focusedId ?? (showHome && !selected ? homeActiveId : null) ?? selected?.id;
 
   useEffect(() => {
+    const media = window.matchMedia(compactQuery);
+    const updateCompact = () => setIsCompact(media.matches);
+    updateCompact();
+    media.addEventListener('change', updateCompact);
+    return () => media.removeEventListener('change', updateCompact);
+  }, [compactQuery]);
+
+  useEffect(() => {
+    if (!isCompact || (!showHome && selectedId !== 'about' && selectedId !== 'contact')) return undefined;
+
+    const updateScrollPosition = () => {
+      setIsAtTop(window.scrollY <= 0);
+      setShowScrollTop(window.scrollY > 300);
+    };
+    updateScrollPosition();
+    window.addEventListener('scroll', updateScrollPosition, { passive: true });
+    return () => window.removeEventListener('scroll', updateScrollPosition);
+  }, [isCompact, showHome, selectedId]);
+
+  useEffect(() => {
     setHomeActiveId(null);
     if (panelRef.current) panelRef.current.scrollTop = 0;
     if (returnFocusRef.current !== null) {
       nodeRefs.current.get(returnFocusRef.current)?.focus();
       returnFocusRef.current = null;
-    } else if (selected && window.matchMedia(`(max-width: ${theme.breakpoints.mobile})`).matches) {
+    } else if (selected && window.matchMedia(compactQuery).matches) {
       panelTitleRef.current?.focus();
     }
-  }, [selectedId, selected?.id, showHome, theme.breakpoints.mobile]);
+  }, [selectedId, selected?.id, showHome, compactQuery]);
 
   const showNetwork = () => {
     returnFocusRef.current = selectedId;
@@ -222,7 +253,7 @@ export const NeuralNavigation = ({
 
         <Stage $nodeCount={nodes.length} $showContent={Boolean(selected)} $application={application} $showHome={showHome}>
           <Network as="nav" $showContent={Boolean(selected)} $showHome={showHome} aria-label={language === 'it' ? 'Sezioni del portfolio' : 'Explore portfolio sections'}>
-            <Trace viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
+            <Trace $home={showHome && !selected} $mobileScale={mobileNetworkScale} $tabletScale={tabletNetworkScale} viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
               {positionedNodes.map((node) => (
                 <Connection
                   key={node.id}
@@ -231,14 +262,14 @@ export const NeuralNavigation = ({
                   y2={node.y}
                   initial={false}
                   animate={{ x2: node.x }}
-                  transition={{ duration: reduceMotion ? 0 : 0.26, ease: [0.22, 1, 0.36, 1] }}
+                  transition={{ duration: reduceMotion || isCompact ? 0 : 0.26, ease: [0.22, 1, 0.36, 1] }}
                   $active={activeId === node.id}
                   vectorEffect="non-scaling-stroke"
                 />
               ))}
             </Trace>
 
-            <PortraitFrame $application={application}>
+            <PortraitFrame $application={application} $home={showHome && !selected}>
               {application ? (
                 <PortraitLink to="/" aria-label={language === 'it' ? 'Vai alla home' : 'Go to home'}>
                   <Portrait src={profileImage} alt="Portrait of Matteo De Rinaldis" />
@@ -254,6 +285,7 @@ export const NeuralNavigation = ({
                   <NodeIndex>{String(node.index + 1).padStart(2, '0')} /</NodeIndex>
                   <NodeLabel
                     $active={activeId === node.id}
+                    $home={showHome && !selected}
                     onPointerEnter={(event) => {
                       if (event.pointerType !== 'touch' && window.matchMedia('(hover: hover)').matches) {
                         setHoveredId(node.id);
@@ -277,6 +309,7 @@ export const NeuralNavigation = ({
                 },
                 style: { left: `${node.shift + 1.25}cqw` },
                 $active: activeId === node.id,
+                $home: showHome && !selected,
                 'aria-controls': selected ? panelId : undefined,
                 onFocus: (event: React.FocusEvent<HTMLElement>) => {
                   if (event.currentTarget.matches(':focus-visible')) {
@@ -292,7 +325,11 @@ export const NeuralNavigation = ({
               return (
               <NodeZone
                 key={node.id}
-                style={{ left: `${node.baseX - 1.25}%`, top: `${node.y}%` }}
+                $home={showHome && !selected}
+                $left={node.baseX - 1.25}
+                $mobileLeft={node.x * mobileNetworkScale - node.shift - 1.25}
+                $tabletLeft={node.x * tabletNetworkScale - node.shift - 1.25}
+                style={{ top: `${node.y}%` }}
               >
                 {application && node.route ? (
                   <Node
@@ -317,6 +354,19 @@ export const NeuralNavigation = ({
               </NodeZone>
             );})}
           </Network>
+
+          {isCompact && showHome && !selected && isAtTop && (
+            <HomeScrollCue
+              type="button"
+              aria-label={t('identity.scrollDown')}
+              onClick={() => window.scrollBy({
+                top: window.innerHeight * 0.7,
+                behavior: reduceMotion ? 'auto' : 'smooth',
+              })}
+            >
+              <FiArrowDown aria-hidden="true" />
+            </HomeScrollCue>
+          )}
 
           {showHome && !selected && (
             <SelectedContentLayout>
@@ -392,6 +442,21 @@ export const NeuralNavigation = ({
             </SelectedContentLayout>
           )}
         </Stage>
+        {isCompact && (showHome || selectedId === 'about' || selectedId === 'contact') && (
+          <ScrollTopButton
+            $visible={showScrollTop}
+            type="button"
+            aria-label={t('common.backToTop')}
+            aria-hidden={!showScrollTop}
+            tabIndex={showScrollTop ? 0 : -1}
+            onClick={(event) => {
+              event.currentTarget.blur();
+              window.scrollTo({ top: 0, behavior: reduceMotion ? 'auto' : 'smooth' });
+            }}
+          >
+            <FiArrowUp aria-hidden="true" />
+          </ScrollTopButton>
+        )}
       </Prototype>
     </ThemeProvider>
   );

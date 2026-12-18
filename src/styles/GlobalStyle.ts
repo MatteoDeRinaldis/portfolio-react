@@ -33,6 +33,13 @@ export const GlobalStyle = createGlobalStyle<{ $fullViewport?: boolean }>`
     scrollbar-gutter: auto;
   }
 
+  @media (max-width: ${({ theme }) => theme.breakpoints.compact}) {
+    html {
+      --footer-height: var(--mobile-footer-height, 5rem);
+      scroll-padding-bottom: var(--footer-height);
+    }
+  }
+
   body {
     font-family: ${({ theme }) => theme.fonts.primary};
     font-size: ${({ theme }) => theme.fontSizes.base};

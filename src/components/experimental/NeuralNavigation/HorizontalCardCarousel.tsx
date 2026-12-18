@@ -1,7 +1,7 @@
-import { useCallback, useEffect, useLayoutEffect, useRef, useState, type PointerEvent, type ReactNode } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type PointerEvent, type ReactNode } from 'react';
 import { FiChevronLeft, FiChevronRight } from 'react-icons/fi';
 import { useReducedMotion } from 'motion/react';
-import styled, { css } from 'styled-components';
+import styled, { css, useTheme } from 'styled-components';
 import { useTranslation } from '../../../i18n';
 
 type Props = {
@@ -29,9 +29,15 @@ export const HorizontalCardCarousel = ({
   cardHeight, cardBackground, controlsContent, emptyState, resetKey,
 }: Props) => {
   const { language, t } = useTranslation();
+  const theme = useTheme();
   const reduceMotion = useReducedMotion();
   const trackRef = useRef<HTMLDivElement>(null);
+  const progressRef = useRef<HTMLDivElement>(null);
   const dragRef = useRef<{ pointerId: number; startX: number; scrollLeft: number } | null>(null);
+  const compactQuery = useMemo(
+    () => typeof window === 'undefined' ? null : window.matchMedia(`(max-width: ${theme.breakpoints.compact})`),
+    [theme.breakpoints.compact],
+  );
   const [isDragging, setIsDragging] = useState(false);
   const [metrics, setMetrics] = useState<ScrollMetrics>({
     progress: 0,
@@ -44,8 +50,12 @@ export const HorizontalCardCarousel = ({
     if (!track) return;
 
     const maxScroll = Math.max(0, track.scrollWidth - track.clientWidth);
+    const progress = maxScroll > 0 ? (track.scrollLeft / maxScroll) * 100 : 100;
+    if (compactQuery?.matches) {
+      progressRef.current?.style.setProperty('--mobile-progress', `${Math.max(0, Math.min(100, progress))}%`);
+    }
     const nextMetrics = {
-      progress: maxScroll > 0 ? Math.round((track.scrollLeft / maxScroll) * 100) : 100,
+      progress: Math.round(progress),
       canScrollBack: track.scrollLeft > 1,
       canScrollForward: track.scrollLeft < maxScroll - 1,
     };
@@ -57,7 +67,7 @@ export const HorizontalCardCarousel = ({
         ? current
         : nextMetrics
     ));
-  }, []);
+  }, [compactQuery]);
 
   useEffect(() => {
     updateMetrics();
@@ -178,7 +188,7 @@ export const HorizontalCardCarousel = ({
           aria-valuemax={100}
           aria-valuenow={metrics.progress}
         >
-          <ScrollProgress $progress={metrics.progress} />
+          <ScrollProgress ref={progressRef} $progress={metrics.progress} />
         </ScrollIndicator>
       )}
     </CarouselRegion>
@@ -301,6 +311,10 @@ const CarouselCard = styled.div<{ $background?: string; $twoCards: boolean; $fli
     flex-basis: ${({ $twoCards }) => $twoCards ? 'calc(50% - 0.5rem - 1px)' : 'calc(33.333% - 0.667rem)'};
   }
 
+  @media (max-width: ${({ theme }) => theme.breakpoints.compact}) {
+    flex-basis: ${({ $twoCards }) => $twoCards ? 'calc(50% - 0.5rem - 1px)' : 'calc(50% - 0.5rem)'};
+  }
+
   @container (max-width: 480px) {
     flex-basis: ${({ $twoCards }) => $twoCards ? 'calc(100% - 2px)' : '100%'};
   }
@@ -320,6 +334,11 @@ const ScrollProgress = styled.div<{ $progress: number }>`
   border-radius: inherit;
   background: var(--neural-accent);
   transition: width 120ms linear;
+
+  @media (max-width: ${({ theme }) => theme.breakpoints.compact}) {
+    width: var(--mobile-progress, ${({ $progress }) => `${$progress}%`});
+    transition: none;
+  }
 
   @media (prefers-reduced-motion: reduce) {
     transition: none;
