@@ -53,8 +53,9 @@ const getNestedValue = (source: Record<string, unknown>, path: string): unknown 
 
 export const useTranslation = () => useContext(TranslationContext);
 
-export const LanguageProvider: FC<{ children: ReactNode }> = ({ children }) => {
-  const [language, setLanguageState] = useState<Language>(() => 'en');
+export const LanguageProvider: FC<{ children: ReactNode; fixedLanguage?: Language }> = ({ children, fixedLanguage }) => {
+  const [selectedLanguage, setLanguageState] = useState<Language>(() => 'en');
+  const language = fixedLanguage ?? selectedLanguage;
 
   const setLanguage = useCallback((nextLanguage: Language) => {
     setLanguageState(nextLanguage);

@@ -3,7 +3,7 @@ export const SITE_NAME = 'Matteo De Rinaldis';
 export const SOCIAL_IMAGE = `${SITE_URL}/og-image.jpg`;
 export const SOCIAL_IMAGE_WIDTH = '1200';
 export const SOCIAL_IMAGE_HEIGHT = '630';
-export const SOCIAL_IMAGE_ALT = 'Matteo De Rinaldis — Senior Frontend Engineer';
+export const SOCIAL_IMAGE_ALT = 'Matteo De Rinaldis - Senior Frontend Engineer';
 
 export interface RouteSeo {
   title: string;
@@ -16,7 +16,7 @@ export const ROUTE_SEO: Record<string, RouteSeo> = {
   '/': {
     title: SITE_TITLE,
     description:
-      'Matteo De Rinaldis — Senior Frontend Engineer specialized in React, TypeScript and modern web applications.',
+      'Matteo De Rinaldis - Senior Frontend Engineer specialized in React, TypeScript and modern web applications.',
   },
   '/about': {
     title: SITE_TITLE,

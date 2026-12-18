@@ -22,6 +22,7 @@ export type ProjectExperience = {
   client: string;
   description: string;
   technologies: string[];
+  isInternal?: boolean;
 };
 
 export type ProfessionalExperience = {
@@ -33,120 +34,68 @@ export type ProfessionalExperience = {
 
 export type PersonalProject = Pick<ProjectExperience, 'client' | 'description' | 'technologies'>;
 
-const skillCategoriesByLanguage: Record<Language, SkillCategory[]> = {
-  it: [
-    {
-      title: 'Tecnologie Frontend',
-      icon: 'frontend',
-      items: [
-        'React',
-        'JavaScript',
-        'TypeScript',
-        'HTML5',
-        'CSS/SCSS/LESS',
-        'React Hook Form',
-        'React Native',
-        'Expo',
-      ],
-    },
-    {
-      title: 'Gestione dello Stato',
-      icon: 'mobile',
-      items: ['Redux', 'Redux Toolkit', 'Redux-Saga', 'React Query', 'Axios'],
-    },
-    {
-      title: 'UI & Design',
-      icon: 'ui',
-      items: ['Tailwind CSS', 'Bootstrap', 'Material UI', 'Ant Design', 'Storybook', 'PixiJS', 'Figma', 'Zeplin', 'InVision'],
-    },
-    {
-      title: 'Strumenti di Sviluppo',
-      icon: 'tools',
-      items: ['Vite', 'Webpack', 'npm/yarn', 'yalc', 'Git', 'GitHub', 'BrowserStack', 'GitHub Copilot CLI'],
-    },
-    {
-      title: 'DevOps e Collaborazione',
-      icon: 'devops',
-      items: ['Azure DevOps', 'Bitbucket', 'Pipeline CI/CD', 'Jira', 'Confluence', 'ServiceNow'],
-    },
-    {
-      title: 'Testing e Qualità',
-      icon: 'testing',
-      items: ['Vitest', 'Jest', 'React Testing Library', 'Cypress', 'SonarQube', 'SonarCloud', 'Black Duck', 'Veracode'],
-    },
-    {
-      title: 'Backend e Dati',
-      icon: 'backend',
-      items: ['Supabase', 'MySQL', 'API REST', 'Swagger'],
-    },
-    {
-      title: 'Sicurezza',
-      icon: 'security',
-      items: ['Keycloak', 'Polaris'],
-    },
-    {
-      title: 'Metodologie e Pratiche',
-      icon: 'methodologies',
-      items: ['Agile', 'GitFlow', 'Waterfall'],
-    },
-  ],
-  en: [
-    {
-      title: 'Frontend Technologies',
-      icon: 'frontend',
-      items: [
-        'React',
-        'JavaScript',
-        'TypeScript',
-        'HTML5',
-        'CSS/SCSS/LESS',
-        'React Hook Form',
-        'React Native',
-        'Expo',
-      ],
-    },
-    {
-      title: 'State Management',
-      icon: 'mobile',
-      items: ['Redux', 'Redux Toolkit', 'Redux-Saga', 'React Query', 'Axios'],
-    },
-    {
-      title: 'UI & Design',
-      icon: 'ui',
-      items: ['Tailwind CSS', 'Bootstrap', 'Material UI', 'Ant Design', 'Storybook', 'PixiJS', 'Figma', 'Zeplin', 'InVision'],
-    },
-    {
-      title: 'Development Tools',
-      icon: 'tools',
-      items: ['Vite', 'Webpack', 'npm/yarn', 'yalc', 'Git', 'GitHub', 'BrowserStack', 'GitHub Copilot CLI'],
-    },
-    {
-      title: 'DevOps & Collaboration',
-      icon: 'devops',
-      items: ['Azure DevOps', 'Bitbucket', 'CI/CD Pipelines', 'Jira', 'Confluence', 'ServiceNow'],
-    },
-    {
-      title: 'Testing & Quality',
-      icon: 'testing',
-      items: ['Vitest', 'Jest', 'React Testing Library', 'Cypress', 'SonarQube', 'SonarCloud', 'Black Duck', 'Veracode'],
-    },
-    {
-      title: 'Backend & Data',
-      icon: 'backend',
-      items: ['Supabase', 'MySQL', 'REST APIs', 'Swagger'],
-    },
-    {
-      title: 'Security',
-      icon: 'security',
-      items: ['Keycloak', 'Polaris'],
-    },
-    {
-      title: 'Methodologies & Practices',
-      icon: 'methodologies',
-      items: ['Agile', 'GitFlow', 'Waterfall'],
-    },
-  ],
+const practices = ['Agile', 'GitFlow', 'Waterfall'];
+
+const skillCategoryDefinitions: { title: Record<Language, string>; icon: SkillIcon; items: string[] }[] = [
+  {
+    title: { en: 'Frontend Engineering', it: 'Ingegneria frontend' },
+    icon: 'frontend',
+    items: ['React', 'JavaScript', 'TypeScript', 'HTML5', 'CSS/SCSS/LESS', 'React Hook Form'],
+  },
+  {
+    title: { en: 'State & Data', it: 'Stato e Dati' },
+    icon: 'backend',
+    items: ['Redux', 'Redux Toolkit', 'Redux-Saga', 'React Query', 'Axios', 'Supabase', 'MySQL', 'REST APIs'],
+  },
+  {
+    title: { en: 'UI Systems', it: 'Sistemi UI' },
+    icon: 'ui',
+    items: ['Tailwind CSS', 'Bootstrap', 'Material UI', 'Ant Design', 'PixiJS', 'Figma', 'Zeplin', 'InVision'],
+  },
+  {
+    title: { en: 'Tooling', it: 'Strumenti' },
+    icon: 'tools',
+    items: ['Vite', 'Webpack', 'npm/yarn', 'yalc', 'Git', 'GitHub', 'GitHub Copilot CLI', 'Storybook'],
+  },
+  {
+    title: { en: 'Delivery & Collaboration', it: 'Delivery e collaborazione' },
+    icon: 'devops',
+    items: ['Azure DevOps', 'Bitbucket', 'CI/CD Pipelines', 'Jira', 'Confluence', 'ServiceNow', 'Swagger', ...practices],
+  },
+  {
+    title: { en: 'Testing', it: 'Testing' },
+    icon: 'testing',
+    items: ['Vitest', 'Jest', 'React Testing Library', 'Cypress', 'BrowserStack'],
+  },
+  {
+    title: { en: 'Quality & Security', it: 'Qualità e sicurezza' },
+    icon: 'security',
+    items: ['SonarQube', 'SonarCloud', 'Keycloak', 'Polaris', 'Black Duck', 'Veracode'],
+  },
+  {
+    title: { en: 'Mobile', it: 'Mobile' },
+    icon: 'mobile',
+    items: ['React Native', 'Expo', 'EAS', 'React Navigation'],
+  },
+];
+
+const italianSkillNames: Record<string, string> = {
+  'REST APIs': 'API REST',
+  'CI/CD Pipelines': 'Pipeline CI/CD',
 };
+
+const localizeSkillCategories = (language: Language): SkillCategory[] => skillCategoryDefinitions.map((category) => ({
+  title: category.title[language],
+  icon: category.icon,
+  items: category.items.map((item) => language === 'it' ? italianSkillNames[item] ?? item : item),
+}));
+
+const skillCategoriesByLanguage: Record<Language, SkillCategory[]> = {
+  en: localizeSkillCategories('en'),
+  it: localizeSkillCategories('it'),
+};
+
+export const isTechnologyOrTool = (skill: string) => !practices.includes(skill);
 
 const professionalExperiencesByLanguage: Record<Language, ProfessionalExperience[]> = {
   it: [
@@ -261,6 +210,7 @@ const professionalExperiencesByLanguage: Record<Language, ProfessionalExperience
       projects: [
         {
           client: 'Java Junior Developer',
+          isInternal: true,
           description:
             'Sviluppo e manutenzione di applicazioni Java interne, con implementazione di funzionalità backend e frontend, integrazioni database e correzioni di bug. Acquisizione di esperienza pratica nello sviluppo object-oriented.',
           technologies: [
@@ -399,6 +349,7 @@ const professionalExperiencesByLanguage: Record<Language, ProfessionalExperience
       projects: [
         {
           client: 'Java Junior Developer',
+          isInternal: true,
           description:
             'Developed and maintained internal Java applications, implementing backend and frontend functionality, database integrations, and bug fixes. Gained practical experience with object-oriented development.',
           technologies: [
@@ -429,27 +380,27 @@ const professionalExperiencesByLanguage: Record<Language, ProfessionalExperience
 
 const personalProjectTechnologies = {
   Kakebo: ['React Native', 'Expo', 'TypeScript'],
-  'SOS — Safe Outdoor Signal': ['React Native', 'Expo', 'TypeScript'],
-  BUGSHOT: ['React Native', 'Expo', 'TypeScript'],
+  'SOS - Safe Outdoor Signal': ['React Native', 'Expo', 'TypeScript'],
+  Bugshot: ['React Native', 'Expo', 'TypeScript'],
   'BioHug Podcast': ['React', 'JavaScript', 'Supabase'],
 };
 
 const personalProjectsByLanguage: Record<Language, PersonalProject[]> = {
   it: ([
-    ['Kakebo', "Un'app per la gestione delle finanze personali ispirata al metodo giapponese Kakebo. Sviluppata con React Native ed Expo, permette di gestire più profili, entrate, uscite, categorie, report mensili e annuali e backup locali in JSON."],
-    ['SOS — Safe Outdoor Signal', "Un'app per le emergenze sviluppata con React Native ed Expo, progettata per funzionare senza connessione Internet. Permette di avviare chiamate o SMS verso un contatto selezionato, con la possibilità di includere le coordinate GPS."],
-    ['BUGSHOT', 'Un gioco arcade minimalista per dispositivi mobili, sviluppato con React Native ed Expo. Il giocatore deve eliminare gli insetti ostili, evitare quelli innocui e superare livelli sempre più difficili, mettendo alla prova velocità e precisione.'],
-    ['BioHug Podcast', "Un'applicazione di supporto alle registrazioni del podcast BioHug, sviluppata con React ed Electron. Presenta parole chiave animate e contenuti visivi dedicati a etimologia, approfondimenti scientifici e citazioni, con dati gestiti tramite Supabase."],
+    ['Kakebo', "Un'app per le finanze personali ispirata al metodo Kakebo. Gestisce profili, entrate, uscite e categorie, con report mensili e annuali e backup locali."],
+    ['SOS - Safe Outdoor Signal', "Un'app per le emergenze utilizzabile offline. Consente di avviare chiamate o SMS a un contatto selezionato, includendo se necessario le coordinate GPS per comunicare rapidamente la posizione."],
+    ['Bugshot', 'Un gioco arcade mobile minimalista in cui eliminare gli insetti ostili, evitare quelli innocui e superare livelli sempre più difficili con velocità e precisione.'],
+    ['BioHug Podcast', "Un'app di supporto alle registrazioni del podcast BioHug, con parole animate e contenuti visivi su etimologia, scienza e citazioni, gestiti tramite Supabase."],
   ] satisfies [keyof typeof personalProjectTechnologies, string][]).map(([client, description]) => ({
     client,
     description,
     technologies: personalProjectTechnologies[client],
   })),
   en: ([
-    ['Kakebo', 'A personal finance app inspired by the Japanese Kakebo budgeting method. Built with React Native and Expo, it supports multiple profiles, income and expense tracking, categories, monthly and yearly reports, and local JSON backups.'],
-    ['SOS — Safe Outdoor Signal', 'An offline-first emergency app built with React Native and Expo. It helps users initiate emergency calls or SMS messages to a selected contact, optionally including GPS coordinates, without requiring an internet connection.'],
-    ['BUGSHOT', 'A minimalist mobile arcade game built with React Native and Expo. Players eliminate hostile bugs, avoid harmless ones and progress through increasingly challenging levels where speed, precision and limited lives make the difference.'],
-    ['BioHug Podcast', 'A React and Electron companion app for podcast recordings. It presents animated keywords and visual content organized around etymology, scientific insights and quotations, with episode data managed through Supabase.'],
+    ['Kakebo', 'A personal finance app inspired by the Kakebo method. It tracks profiles, income, expenses and categories, with monthly and yearly reports and local backups.'],
+    ['SOS - Safe Outdoor Signal', 'An offline emergency app for initiating calls or SMS messages to a selected contact, with the option to include GPS coordinates when needed to quickly share their location.'],
+    ['Bugshot', 'A minimalist mobile arcade game where players eliminate hostile bugs, avoid harmless ones and tackle increasingly difficult levels with speed and precision.'],
+    ['BioHug Podcast', 'A companion app for BioHug podcast recordings, displaying animated keywords and visual content about etymology, science and quotations, managed through Supabase.'],
   ] satisfies [keyof typeof personalProjectTechnologies, string][]).map(([client, description]) => ({
     client,
     description,
@@ -463,3 +414,117 @@ export const professionalExperiences = professionalExperiencesByLanguage.it;
 export const getLocalizedSkillCategories = (language: Language) => skillCategoriesByLanguage[language];
 export const getLocalizedProfessionalExperiences = (language: Language) => professionalExperiencesByLanguage[language];
 export const getLocalizedPersonalProjects = (language: Language) => personalProjectsByLanguage[language];
+
+// Curated industry totals were supplied separately from the project records.
+export const professionalIndustryBreakdown = [
+  { industry: 'lottery', count: 1 },
+  { industry: 'banking', count: 1 },
+  { industry: 'legal', count: 2 },
+  { industry: 'energy', count: 1 },
+  { industry: 'industrial', count: 2 },
+  { industry: 'pharma', count: 1 },
+  { industry: 'internal', count: 3 },
+  { industry: 'fashion', count: 1 },
+] as const;
+
+export type EmploymentTimelineEntry = {
+  company: string;
+  period: string;
+  startMonth: number;
+  endMonth: number;
+};
+
+export type PortfolioStatistics = {
+  professionalExperienceYears: number;
+  professionalProjectCount: number;
+  personalProjectCount: number;
+  portfolioEntryCount: number;
+  skillTechnologyCount: number;
+  skillCategoryCount: number;
+  soloFrontendProjectCount: number;
+  estimatedProfessionalRepositoryCount: number;
+  publicGithubRepositoryCount: number;
+  directCollaboratorsPerAssignment: { min: number; max: number };
+  industries: readonly string[];
+  skillCategories: ReturnType<typeof getLocalizedSkillCategories>;
+  employmentTimeline: EmploymentTimelineEntry[];
+  careerStartMonth: number;
+  careerEndMonth: number;
+};
+
+const curatedPortfolioStatistics = {
+  soloFrontendProjectCount: 5,
+  estimatedProfessionalRepositoryCount: 58,
+  publicGithubRepositoryCount: 3,
+  directCollaboratorsPerAssignment: { min: 2, max: 16 },
+  industries: {
+    en: [
+      'Banking & Fintech',
+      'Legal & IP',
+      'Manufacturing',
+      'Fashion',
+      'Lottery & Gaming',
+      'Energy',
+      'Pharmaceuticals',
+      'Software & IT Services',
+    ],
+    it: [
+      'Banche e Fintech',
+      'Legale e proprietà intellettuale',
+      'Manifatturiero',
+      'Moda',
+      'Lotterie e gaming',
+      'Energia',
+      'Farmaceutico',
+      'Software e servizi IT',
+    ],
+  } satisfies Record<Language, readonly string[]>,
+};
+
+export const getPortfolioStatistics = (language: Language): PortfolioStatistics => {
+  const experiences = getLocalizedProfessionalExperiences(language);
+  const personalProjects = getLocalizedPersonalProjects(language);
+  const skillCategories = getLocalizedSkillCategories(language);
+  const employmentTimeline = experiences.flatMap(({ company, period }) => {
+    const dates = period.match(/\d{2}\/\d{4}/g);
+    const [startDate, endDate] = dates ?? [];
+    if (!startDate || !endDate) return [];
+
+    const toMonth = (date: string) => {
+      const [month, year] = date.split('/').map(Number);
+      return year * 12 + month - 1;
+    };
+
+    return [{ company, period, startMonth: toMonth(startDate), endMonth: toMonth(endDate) }];
+  }).sort((a, b) => a.startMonth - b.startMonth);
+  const careerStartMonth = employmentTimeline.length
+    ? Math.min(...employmentTimeline.map(({ startMonth }) => startMonth))
+    : 0;
+  const careerEndMonth = employmentTimeline.length
+    ? Math.max(...employmentTimeline.map(({ endMonth }) => endMonth))
+    : careerStartMonth;
+  const professionalProjectCount = experiences.reduce(
+    (count, experience) => count + experience.projects.length,
+    0,
+  );
+  const personalProjectCount = personalProjects.length;
+  const skillTechnologyCount = skillCategories.reduce(
+    (count, category) => count + category.items.length,
+    0,
+  );
+
+  return {
+    professionalExperienceYears: Math.round((careerEndMonth - careerStartMonth) / 12),
+    professionalProjectCount,
+    personalProjectCount,
+    portfolioEntryCount: professionalProjectCount + personalProjectCount,
+    skillTechnologyCount,
+    skillCategoryCount: skillCategories.length,
+    ...curatedPortfolioStatistics,
+    industries: curatedPortfolioStatistics.industries[language],
+    skillCategories,
+    employmentTimeline,
+    careerStartMonth,
+    careerEndMonth,
+  };
+};

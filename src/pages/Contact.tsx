@@ -1,10 +1,10 @@
-import React, { ChangeEvent, FC, useEffect, useRef, useState } from 'react';
+import React, { ChangeEvent, FC, useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { motion } from 'motion/react';
 import { FiAlertCircle, FiAlertTriangle, FiCheckCircle, FiMail } from 'react-icons/fi';
 import { useForm } from 'react-hook-form';
 import type { FieldErrors } from 'react-hook-form';
-import { useTheme } from 'styled-components';
-import { SpecularButton } from '../components/SpecularButton';
+import styled, { useTheme } from 'styled-components';
 import { BorderGlow } from '../components/react-bits/BorderGlow';
 import { SwipeToast } from '../components/SwipeToast';
 import { useTranslation } from '../i18n';
@@ -29,7 +29,7 @@ import {
   Message,
   FieldError,
   ContactMail,
-  ContactMobileSubmit,
+  SubmitButton,
 } from './Contact.styles';
 
 // Public form identifier supplied by Web3Forms, intended for browser use.
@@ -46,6 +46,21 @@ const contactDraft: ContactValues = {
   message: '',
 };
 
+const ContactFeedbackToast = styled(SwipeToast)<{ $right: number | null }>`
+  .swipe-toast__card {
+    border: 1px solid ${({ theme }) => theme.colors.border};
+  }
+
+  &[data-inline='true'] {
+    position: fixed;
+    right: ${({ $right }) => $right === null ? '1.5rem' : `${$right}px`};
+    bottom: calc(var(--footer-height, 5rem) + 1rem + env(safe-area-inset-bottom, 0px));
+    z-index: var(--st-z);
+    width: fit-content;
+    max-width: min(var(--st-w), max(0px, calc(100% - ${({ $right }) => $right === null ? '1.5rem' : `${$right}px`} - 1rem)));
+  }
+`;
+
 export const Contact: FC = () => {
   const { t } = useTranslation();
   const theme = useTheme();
@@ -55,31 +70,12 @@ export const Contact: FC = () => {
       typeof window !== 'undefined' &&
       (typeof window.matchMedia !== 'function' || window.matchMedia(mobileQuery).matches),
   );
-  const [isSubmitHovered, setIsSubmitHovered] = useState(false);
   const contactTitle = t('pages.contactTitle');
   const contactDescription = t('pages.contactDescription');
   const [typedTitle, setTypedTitle] = useState('');
   const [typedDescription, setTypedDescription] = useState('');
   const [activeLine, setActiveLine] = useState<'title' | 'description'>('title');
-  const {
-    register,
-    handleSubmit: handleFormSubmit,
-    getValues,
-    reset,
-    setValue,
-    formState: { errors },
-  } = useForm<ContactFormValues>({
-    defaultValues: { ...contactDraft, botcheck: false },
-    mode: 'onSubmit',
-    reValidateMode: 'onChange',
-  });
-  const [snackbarMessage, setSnackbarMessage] = useState('');
-  const [snackbarVariant, setSnackbarVariant] = useState<'error' | 'success'>('error');
-  const [isSending, setIsSending] = useState(false);
-  const [toast, setToast] = useState<{ id: number; message: string; variant: 'error' | 'success' } | null>(null);
-  const toastCounter = useRef(0);
-  const sendingRef = useRef(false);
-
+  const pageRef = useRef<HTMLDivElement>(null);
   useEffect(() => {
     if (typeof window.matchMedia !== 'function') {
       setIsMobile(true);
@@ -139,6 +135,140 @@ export const Contact: FC = () => {
     };
   }, [contactTitle, contactDescription]);
 
+  const contactCardContent = (
+    <ContactCardBody>
+      <CardHeader>
+        <CardTitle>{t('contact.cardTitle')}</CardTitle>
+        <CardDescription>{t('contact.cardDescription')}</CardDescription>
+      </CardHeader>
+      <CardInfoList>
+        <CardInfoItem>
+          <CardInfoLabel>{t('contact.basedInLabel')}</CardInfoLabel>
+          <CardInfoValue>{t('contact.basedInValue')}</CardInfoValue>
+        </CardInfoItem>
+        <CardInfoItem>
+          <CardInfoLabel>{t('contact.workPreferenceLabel')}</CardInfoLabel>
+          <CardInfoValue>{t('contact.workPreferenceValue')}</CardInfoValue>
+        </CardInfoItem>
+        <CardInfoItem>
+          <CardInfoLabel>{t('contact.languagesLabel')}</CardInfoLabel>
+          <CardInfoValue>{t('contact.languagesValue')}</CardInfoValue>
+        </CardInfoItem>
+        <CardInfoItem>
+          <CardInfoLabel>{t('contact.focusLabel')}</CardInfoLabel>
+          <CardInfoValue>{t('contact.focusValue')}</CardInfoValue>
+        </CardInfoItem>
+      </CardInfoList>
+    </ContactCardBody>
+  );
+
+  return (
+    <ContactPageWrapper ref={pageRef}>
+      <PageTitle
+        as={motion.h2}
+        aria-label={contactTitle}
+        initial={{ opacity: 0, x: -48 }}
+        animate={{ opacity: 1, x: 0 }}
+        transition={{ duration: 0.45, delay: 0.1, ease: 'easeOut' }}
+      >
+        <span aria-hidden="true" className={`contact-typed-title${activeLine === 'title' ? ' is-typing' : ''}`}>{typedTitle}</span>
+      </PageTitle>
+      <PageDescription
+        as={motion.p}
+        aria-label={contactDescription}
+        initial={{ opacity: 0, x: -48 }}
+        animate={{ opacity: 1, x: 0 }}
+        transition={{ duration: 0.45, delay: 0.3, ease: 'easeOut' }}
+      >
+        <span aria-hidden="true" className={`contact-typed-title${activeLine === 'description' ? ' is-typing' : ''}`}>{typedDescription}</span>
+      </PageDescription>
+      <ContactGrid>
+        <ContactFormSection feedbackRoot={pageRef} />
+
+        <ContactCard
+          as={motion.div}
+          initial={{ opacity: 0, x: 56 }}
+          animate={{ opacity: 1, x: 0 }}
+          transition={{ duration: 0.55, delay: 0.65, ease: 'easeOut' }}
+        >
+          {isMobile ? (
+            contactCardContent
+          ) : (
+            <BorderGlow
+              backgroundColor={theme.mode === 'dark' ? '#11191a' : '#e3e9e8'}
+              light={theme.mode !== 'dark'}
+              blur={14}
+              borderRadius={12}
+              glowColor={theme.mode === 'dark' ? '0 0 85' : '0 0 25'}
+              colors={theme.mode === 'dark' ? ['#f5f5f5', '#9a9a9a', '#5c5c5c'] : ['#1a1a1a', '#6b6b6b', '#a8a8a8']}
+              glowRadius={32}
+              edgeSensitivity={30}
+              animated
+            >
+              {contactCardContent}
+            </BorderGlow>
+          )}
+        </ContactCard>
+      </ContactGrid>
+      <ContactMail
+        as={motion.div}
+        aria-hidden="true"
+        initial={{ opacity: 0, x: 320, rotate: -25 }}
+        animate={{ opacity: 0.1, x: 0, rotate: -25 }}
+        transition={{ duration: 1.1, delay: 0.5, ease: 'easeOut' }}
+      >
+        <FiMail />
+      </ContactMail>
+    </ContactPageWrapper>
+  );
+};
+
+export const ContactFormSection: FC<{
+  request?: typeof fetch;
+  inlineFeedback?: boolean;
+  feedbackRoot?: React.RefObject<HTMLDivElement | null>;
+  feedbackAlignRef?: React.RefObject<HTMLElement | null>;
+}> = ({ request, inlineFeedback = false, feedbackRoot, feedbackAlignRef }) => {
+  const { t } = useTranslation();
+  const theme = useTheme();
+  const {
+    register,
+    handleSubmit: handleFormSubmit,
+    getValues,
+    reset,
+    setValue,
+    formState: { errors },
+  } = useForm<ContactFormValues>({
+    defaultValues: { ...contactDraft, botcheck: false },
+    mode: 'onSubmit',
+    reValidateMode: 'onChange',
+    shouldFocusError: !inlineFeedback,
+  });
+  const [snackbarMessage, setSnackbarMessage] = useState('');
+  const [snackbarVariant, setSnackbarVariant] = useState<'error' | 'success'>('error');
+  const [isSending, setIsSending] = useState(false);
+  const [toast, setToast] = useState<{ id: number; message: string; variant: 'error' | 'success' } | null>(null);
+  const [feedbackRight, setFeedbackRight] = useState<number | null>(null);
+  const toastCounter = useRef(0);
+  const sendingRef = useRef(false);
+
+  useLayoutEffect(() => {
+    const target = feedbackAlignRef?.current;
+    if (!inlineFeedback || !toast || !target) return undefined;
+
+    const updatePosition = () => {
+      setFeedbackRight(Math.max(0, document.documentElement.clientWidth - target.getBoundingClientRect().right));
+    };
+    updatePosition();
+    const observer = new ResizeObserver(updatePosition);
+    observer.observe(target);
+    window.addEventListener('resize', updatePosition);
+    return () => {
+      observer.disconnect();
+      window.removeEventListener('resize', updatePosition);
+    };
+  }, [inlineFeedback, toast, feedbackAlignRef]);
+
   useEffect(() => {
     if (!snackbarMessage) return;
     toastCounter.current += 1;
@@ -163,7 +293,7 @@ export const Contact: FC = () => {
     const controller = new AbortController();
     const timeout = window.setTimeout(() => controller.abort(), 30000);
     try {
-      const response = await fetch('https://api.web3forms.com/submit', {
+      const response = await (request ?? fetch)('https://api.web3forms.com/submit', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
         body: JSON.stringify({
@@ -200,7 +330,7 @@ export const Contact: FC = () => {
       (field) => invalidFields[field],
     );
     if (firstInvalidField) {
-      document.getElementById(`contact-${firstInvalidField}`)?.focus();
+      document.getElementById(`contact-${firstInvalidField}`)?.focus({ preventScroll: inlineFeedback });
     }
   };
 
@@ -240,71 +370,39 @@ export const Contact: FC = () => {
     validate: (value) => value.trim().length > 0 || t('contact.messageRequired'),
   });
 
-  const contactCardContent = (
-    <ContactCardBody>
-      <CardHeader>
-        <CardTitle>{t('contact.cardTitle')}</CardTitle>
-        <CardDescription>{t('contact.cardDescription')}</CardDescription>
-      </CardHeader>
-      <CardInfoList>
-        <CardInfoItem>
-          <CardInfoLabel>{t('contact.basedInLabel')}</CardInfoLabel>
-          <CardInfoValue>{t('contact.basedInValue')}</CardInfoValue>
-        </CardInfoItem>
-        <CardInfoItem>
-          <CardInfoLabel>{t('contact.workPreferenceLabel')}</CardInfoLabel>
-          <CardInfoValue>{t('contact.workPreferenceValue')}</CardInfoValue>
-        </CardInfoItem>
-        <CardInfoItem>
-          <CardInfoLabel>{t('contact.languagesLabel')}</CardInfoLabel>
-          <CardInfoValue>{t('contact.languagesValue')}</CardInfoValue>
-        </CardInfoItem>
-        <CardInfoItem>
-          <CardInfoLabel>{t('contact.focusLabel')}</CardInfoLabel>
-          <CardInfoValue>{t('contact.focusValue')}</CardInfoValue>
-        </CardInfoItem>
-      </CardInfoList>
-    </ContactCardBody>
-  );
+  const feedback = toast ? (
+    <ContactFeedbackToast
+      key={toast.id}
+      $right={feedbackRight}
+      className="contact-toast"
+      inline={inlineFeedback}
+      role={toast.variant === 'success' ? 'status' : 'alert'}
+      open={Boolean(snackbarMessage)}
+      onClose={() => {
+        setSnackbarMessage('');
+        setToast(null);
+      }}
+      icon={toast.variant === 'success' ? <FiCheckCircle /> : <FiAlertTriangle />}
+      title={toast.message}
+      background={theme.colors.surface}
+      color={theme.colors.text}
+      fuseColor={toast.variant === 'success' ? '#72947a' : theme.colors.warning}
+      radius={9}
+      width={440}
+      duration={TOAST_DURATION}
+    />
+  ) : null;
 
   return (
-    <ContactPageWrapper>
-      <PageTitle
-        as={motion.h2}
-        aria-label={contactTitle}
-        initial={{ opacity: 0, x: -48 }}
-        animate={{ opacity: 1, x: 0 }}
-        transition={{ duration: 0.45, delay: 0.1, ease: 'easeOut' }}
-      >
-        <span aria-hidden="true" className={`contact-typed-title${activeLine === 'title' ? ' is-typing' : ''}`}>{typedTitle}</span>
-      </PageTitle>
-      <PageDescription
-        as={motion.p}
-        aria-label={contactDescription}
-        initial={{ opacity: 0, x: -48 }}
-        animate={{ opacity: 1, x: 0 }}
-        transition={{ duration: 0.45, delay: 0.3, ease: 'easeOut' }}
-      >
-        <span aria-hidden="true" className={`contact-typed-title${activeLine === 'description' ? ' is-typing' : ''}`}>{typedDescription}</span>
-      </PageDescription>
-      <ContactGrid>
+    <>
         <ContactForm
-          as={motion.form}
           onSubmit={handleFormSubmit(handleSubmit, handleInvalidSubmit)}
           aria-busy={isSending}
           noValidate
-          initial={{ opacity: 0, x: -56 }}
-          animate={{ opacity: 1, x: 0 }}
-          transition={{ duration: 0.55, delay: 0.5, ease: 'easeOut' }}
         >
           <input type="checkbox" hidden tabIndex={-1} autoComplete="off" {...register('botcheck')} />
           <FormRow>
-            <Field
-              as={motion.div}
-              initial={{ opacity: 0, x: -40 }}
-              animate={{ opacity: 1, x: 0 }}
-              transition={{ duration: 0.4, delay: 0.85, ease: 'easeOut' }}
-            >
+            <Field>
               <Label htmlFor="contact-name">{t('contact.nameLabel')}</Label>
               <Input
                 {...nameRegistration}
@@ -316,20 +414,15 @@ export const Contact: FC = () => {
                 aria-invalid={Boolean(errors.name)}
                 aria-describedby={errors.name?.message ? 'contact-name-error' : undefined}
               />
-              {errors.name?.message ? (
-                <FieldError id="contact-name-error">
+              {errors.name?.message || inlineFeedback ? (
+                <FieldError id="contact-name-error" $hidden={!errors.name?.message} aria-hidden={errors.name?.message ? undefined : true}>
                   <FiAlertCircle aria-hidden="true" />
-                  {errors.name.message}
+                  {errors.name?.message ?? t('contact.nameRequired')}
                 </FieldError>
               ) : null}
             </Field>
 
-            <Field
-              as={motion.div}
-              initial={{ opacity: 0, x: -40 }}
-              animate={{ opacity: 1, x: 0 }}
-              transition={{ duration: 0.4, delay: 1.1, ease: 'easeOut' }}
-            >
+            <Field>
               <Label htmlFor="contact-email">{t('contact.emailLabel')}</Label>
               <Input
                 {...emailRegistration}
@@ -341,21 +434,16 @@ export const Contact: FC = () => {
                 aria-invalid={Boolean(errors.email)}
                 aria-describedby={errors.email?.message ? 'contact-email-error' : undefined}
               />
-              {errors.email?.message ? (
-                <FieldError id="contact-email-error">
+              {errors.email?.message || inlineFeedback ? (
+                <FieldError id="contact-email-error" $hidden={!errors.email?.message} aria-hidden={errors.email?.message ? undefined : true}>
                   <FiAlertCircle aria-hidden="true" />
-                  {errors.email.message}
+                  {errors.email?.message ?? t('contact.emailRequired')}
                 </FieldError>
               ) : null}
             </Field>
           </FormRow>
 
-          <Field
-            as={motion.div}
-            initial={{ opacity: 0, x: -40 }}
-            animate={{ opacity: 1, x: 0 }}
-            transition={{ duration: 0.4, delay: 1.35, ease: 'easeOut' }}
-          >
+          <Field>
             <Label htmlFor="contact-message">{t('contact.messageLabel')}</Label>
             <Message
               {...messageRegistration}
@@ -366,99 +454,24 @@ export const Contact: FC = () => {
               aria-invalid={Boolean(errors.message)}
               aria-describedby={errors.message?.message ? 'contact-message-error' : undefined}
             />
-            {errors.message?.message ? (
-              <FieldError id="contact-message-error">
+            {errors.message?.message || inlineFeedback ? (
+              <FieldError id="contact-message-error" $hidden={!errors.message?.message} aria-hidden={errors.message?.message ? undefined : true}>
                 <FiAlertCircle aria-hidden="true" />
-                {errors.message.message}
+                {errors.message?.message ?? t('contact.messageRequired')}
               </FieldError>
             ) : null}
           </Field>
 
-          <motion.div
-            style={{ alignSelf: 'flex-end' }}
-            initial={{ opacity: 0, x: -40 }}
-            animate={{ opacity: 1, x: 0 }}
-            transition={{ duration: 0.4, delay: 1.65, ease: 'easeOut' }}
-          >
-            {isMobile ? (
-              <ContactMobileSubmit type="submit" disabled={isSending}>
-                {t(isSending ? 'contact.sending' : 'contact.submit')}
-              </ContactMobileSubmit>
-            ) : (
-              <SpecularButton
-                className="contact-submit"
-                type="submit"
-                size="md"
-                radius={8}
-                tint="#0b0b0b"
-                tintOpacity={1}
-                textColor="#f5f5f5"
-                lineColor={isSubmitHovered ? '#6b6b6b' : '#ffffff'}
-                baseColor={isSubmitHovered ? '#9a9a9a' : '#525252'}
-                disabled={isSending}
-                onPointerEnter={() => setIsSubmitHovered(true)}
-                onPointerLeave={() => setIsSubmitHovered(false)}
-              >
-                {t(isSending ? 'contact.sending' : 'contact.submit')}
-              </SpecularButton>
-            )}
-          </motion.div>
+          <div style={{ alignSelf: 'flex-end' }}>
+            <SubmitButton type="submit" disabled={isSending}>
+              {t(isSending ? 'contact.sending' : 'contact.submit')}
+            </SubmitButton>
+          </div>
         </ContactForm>
 
-        <ContactCard
-          as={motion.div}
-          initial={{ opacity: 0, x: 56 }}
-          animate={{ opacity: 1, x: 0 }}
-          transition={{ duration: 0.55, delay: 0.65, ease: 'easeOut' }}
-        >
-          {isMobile ? (
-            contactCardContent
-          ) : (
-            <BorderGlow
-              backgroundColor={theme.mode === 'dark' ? 'rgba(23, 23, 23, 0.35)' : 'rgba(255, 255, 255, 0.35)'}
-              light={theme.mode !== 'dark'}
-              blur={14}
-              borderRadius={12}
-              glowColor={theme.mode === 'dark' ? '0 0 85' : '0 0 25'}
-              colors={theme.mode === 'dark' ? ['#f5f5f5', '#9a9a9a', '#5c5c5c'] : ['#1a1a1a', '#6b6b6b', '#a8a8a8']}
-              glowRadius={32}
-              edgeSensitivity={30}
-              animated
-            >
-              {contactCardContent}
-            </BorderGlow>
-          )}
-        </ContactCard>
-      </ContactGrid>
-      <ContactMail
-        as={motion.div}
-        aria-hidden="true"
-        initial={{ opacity: 0, x: 320, rotate: -25 }}
-        animate={{ opacity: 0.1, x: 0, rotate: -25 }}
-        transition={{ duration: 1.1, delay: 0.5, ease: 'easeOut' }}
-      >
-        <FiMail />
-      </ContactMail>
-      {toast ? (
-        <SwipeToast
-          key={toast.id}
-          className="contact-toast"
-          role={toast.variant === 'success' ? 'status' : 'alert'}
-          open={Boolean(snackbarMessage)}
-          onClose={() => {
-            setSnackbarMessage('');
-            setToast(null);
-          }}
-          icon={toast.variant === 'success' ? <FiCheckCircle /> : <FiAlertTriangle />}
-          title={toast.message}
-          background={theme.colors.surface}
-          color={theme.colors.text}
-          fuseColor={toast.variant === 'success' ? '#72947a' : theme.colors.warning}
-          radius={9}
-          width={440}
-          duration={TOAST_DURATION}
-        />
-      ) : null}
-    </ContactPageWrapper>
+      {feedback && inlineFeedback
+        ? createPortal(feedback, document.body)
+        : feedback && feedbackRoot?.current ? createPortal(feedback, feedbackRoot.current) : feedback}
+    </>
   );
 };

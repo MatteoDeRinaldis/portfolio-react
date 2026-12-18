@@ -7,6 +7,7 @@ export type LogoItem = {
   title?: string;
   href?: string;
   hoverColor?: string;
+  focusable?: boolean;
 };
 
 export interface LogoLoopProps {
