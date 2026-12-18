@@ -5,6 +5,7 @@ import { Document as PdfViewerDocument, Page, pdfjs } from 'react-pdf';
 import { FiDownload, FiFileText, FiLock, FiMoon, FiSun, FiX } from 'react-icons/fi';
 import { AnimatePresence, motion } from 'motion/react';
 import styled from 'styled-components';
+import { version } from '../package.json';
 import { LanguageProvider, useTranslation, type Language } from './i18n';
 import { GlobalStyle } from './styles/GlobalStyle';
 import { darkTheme, lightTheme, type Theme } from './styles/theme';
@@ -403,7 +404,7 @@ const AppContent: FC = () => {
           </MainContent>
           <LegalFooter ref={footerRef}>
             <span className="legal-copy">
-              <span className="copyright">© 2026 Matteo De Rinaldis · {t('common.allRightsReserved')}</span>
+              <span className="copyright">© 2026 Matteo De Rinaldis · {t('common.allRightsReserved')} · v{version}</span>
               <span className="legal-separator"> |{' '}</span>
               <Link to="/privacy-policy" state={{ backgroundLocation: location }}>{t('common.privacyPolicy')}</Link>
             </span>
