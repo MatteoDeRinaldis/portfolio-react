@@ -1,4 +1,4 @@
-# Matteo De Rinaldis — Portfolio
+# Matteo De Rinaldis - Portfolio
 
 A bilingual personal portfolio built with React and TypeScript. It presents professional experience, selected projects, skills, and contact information through a responsive single-page application.
 
@@ -8,6 +8,7 @@ A bilingual personal portfolio built with React and TypeScript. It presents prof
 - Vite for development and production builds
 - React Router for client-side routes
 - styled-components for component styling and themes
+- Tailwind CSS for opt-in utility classes and Storybook for isolated UI development
 - Motion and GSAP for interface animation
 - React Hook Form for contact form handling
 - React PDF, React Icons, and Hugeicons
@@ -49,6 +50,11 @@ npm run dev
 
 Vite prints the local development URL when the server starts.
 
+Run Storybook with `npm run storybook`. The preview uses the existing global styles,
+language provider, and selectable light/dark themes. Tailwind utilities use the
+`tw:` prefix (for example, `tw:flex`) to avoid collisions with existing classes.
+Tailwind Preflight is disabled to preserve the current global styles.
+
 ## Testing
 
 Run the tests in watch mode:
@@ -83,6 +89,6 @@ npm run preview
 
 The static site is hosted and deployed on Netlify, which also manages its custom domain. The `public/_redirects` rule routes requests to `index.html` so client-side routes work on direct visits and refreshes.
 
-- **Cloudflare Web Analytics** — website analytics.
-- **Supabase Storage** — public storage and delivery of the CV/document only; it is not used as a database or application backend.
-- **Web3Forms** — contact form submission delivery.
+- **Cloudflare Web Analytics** - website analytics.
+- **Supabase Storage** - public storage and delivery of the CV/document only; it is not used as a database or application backend.
+- **Web3Forms** - contact form submission delivery.

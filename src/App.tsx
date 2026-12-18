@@ -1,33 +1,46 @@
-import React, { FC, useEffect, useState } from 'react';
+import React, { FC, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { ThemeProvider } from 'styled-components';
-import { BrowserRouter, Routes, Route, useLocation } from 'react-router-dom';
+import { BrowserRouter, Link, Routes, Route, useLocation, useNavigate } from 'react-router-dom';
+import { Document as PdfViewerDocument, Page, pdfjs } from 'react-pdf';
+import { FiDownload, FiFileText, FiLock, FiMoon, FiSun, FiX } from 'react-icons/fi';
+import { AnimatePresence, motion } from 'motion/react';
 import styled from 'styled-components';
-import { LanguageProvider, useTranslation } from './i18n';
+import { LanguageProvider, useTranslation, type Language } from './i18n';
 import { GlobalStyle } from './styles/GlobalStyle';
 import { darkTheme, lightTheme, type Theme } from './styles/theme';
-import { Header } from './components/Header/Header';
-import { Footer } from './components/Footer/Footer';
-// eslint-disable-next-line @typescript-eslint/no-unused-vars
-import { ThemeBookmark } from './components/ThemeBookmark';
-// eslint-disable-next-line @typescript-eslint/no-unused-vars
-import { LanguageBookmark } from './components/LanguageBookmark';
-import { Home } from './pages/Home';
-import { Projects } from './pages/Projects';
-import { About } from './pages/About';
-import { Contact } from './pages/Contact';
-import { Skills } from './pages/Skills';
-import { PrivacyPolicy } from './pages/PrivacyPolicy';
+import { NeuralNavigation } from './components/experimental/NeuralNavigation/NeuralNavigation';
+import { defaultNodes } from './components/experimental/NeuralNavigation/nodes';
+import { EXTERNAL_LINKS } from './constants/externalLinks';
+import {
+  PdfCloseButton,
+  PdfDocument,
+  PdfDownloadButton,
+  PdfModal,
+  PdfModalContent,
+  PdfModalFooter,
+  PdfModalHeader,
+  PdfModalTitle,
+} from './components/Footer/Footer.styles';
+import { PrivacyPolicy, privacyPolicyLastUpdated } from './pages/PrivacyPolicy';
 import { Seo } from './seo/Seo';
+import { normalizePath } from './seo/seoConfig';
+import { downloadCv } from './utils/downloadCv';
+
+pdfjs.GlobalWorkerOptions.workerSrc = new URL(
+  'pdfjs-dist/build/pdf.worker.min.mjs',
+  import.meta.url,
+).toString();
 
 const AppLayout = styled.div`
   display: flex;
   flex-direction: column;
-  min-height: 100vh;
+  min-height: 100dvh;
+  min-width: 0;
+  overflow-x: clip;
+  background-color: ${({ theme }) => theme.mode === 'dark' ? '#171a1b' : theme.colors.background};
 
-  @media ${({ theme }) => theme.breakpoints.mobilePortrait} {
-    &:has(.home-page-wrapper) {
-      min-height: 100dvh;
-    }
+  @media (max-width: ${({ theme }) => theme.breakpoints.compact}) {
+    padding-bottom: var(--footer-height, 5rem);
   }
 `;
 
@@ -35,9 +48,127 @@ const MainContent = styled.main`
   flex: 1;
   display: flex;
   flex-direction: column;
+  min-width: 0;
 `;
 
 type ThemeMode = Theme['mode'];
+
+const interfaceConfig: { fixedLanguage?: Language; fixedTheme?: ThemeMode } = {
+  fixedLanguage: 'en',
+  fixedTheme: 'dark',
+};
+
+const Controls = styled.div`
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  flex-wrap: wrap;
+  color: ${({ theme }) => theme.colors.textLight};
+`;
+
+const ControlButton = styled.button`
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 2.75rem;
+  min-height: 2.75rem;
+  color: ${({ theme }) => theme.colors.textLight};
+  font: 0.7rem/1 ${({ theme }) => theme.fonts.mono};
+
+  &[aria-pressed='true'] {
+    color: ${({ theme }) => theme.mode === 'dark' ? '#9bdad7' : '#17605f'};
+    font-weight: ${({ theme }) => theme.fontWeights.bold};
+  }
+
+  &:focus-visible { outline: 2px solid currentColor; outline-offset: -2px; }
+  svg { width: 1.15rem; height: 1.15rem; }
+`;
+
+const LegalFooter = styled.footer`
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 0.5rem 1rem;
+  padding: 1rem clamp(1rem, 2vw, 2rem);
+  color: ${({ theme }) => theme.colors.textLight};
+  font: 0.7rem/1.5 ${({ theme }) => theme.fonts.mono};
+  border-top: 1px solid ${({ theme }) => theme.colors.border};
+
+  nav {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.75rem 1.25rem;
+  }
+
+  a, button { color: inherit; font: inherit; }
+  a:hover, button:hover { color: ${({ theme }) => theme.colors.text}; }
+  a:focus-visible, button:focus-visible { outline: 1px solid #9bdad7; outline-offset: 3px; }
+  button:disabled { opacity: 0.6; cursor: wait; }
+  [role='alert'] { flex-basis: 100%; color: ${({ theme }) => theme.colors.error}; }
+
+  @media (max-width: ${({ theme }) => theme.breakpoints.compact}) {
+    position: fixed;
+    z-index: 20;
+    right: 0;
+    bottom: 0;
+    left: 0;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 0.5rem;
+    padding: 0.75rem 1rem calc(0.75rem + env(safe-area-inset-bottom, 0px));
+    background-color: ${({ theme }) => theme.mode === 'dark' ? '#171a1b' : theme.colors.background};
+
+    .legal-copy { display: contents; }
+    .copyright { grid-column: 1 / -1; }
+    .legal-separator { display: none; }
+    nav { justify-content: flex-end; gap: 0.75rem; }
+  }
+
+  @media (min-width: 769px) and (max-width: ${({ theme }) => theme.breakpoints.compact}) {
+    padding-inline: clamp(1rem, 2vw, 2rem);
+  }
+`;
+
+const CvDownloadError = styled.p`
+  margin: 0;
+  padding: 0 ${({ theme }) => theme.spacing[6]} ${({ theme }) => theme.spacing[4]};
+  color: ${({ theme }) => theme.colors.error};
+  font-size: ${({ theme }) => theme.fontSizes.sm};
+`;
+
+const NeuralModalContent = styled(PdfModalContent)`
+  --modal-accent: ${({ theme }) => theme.mode === 'dark' ? '#9bdad7' : '#17605f'};
+  --modal-accent-line: ${({ theme }) => theme.mode === 'dark' ? 'rgba(155, 218, 215, 0.24)' : 'rgba(23, 96, 95, 0.35)'};
+  border-color: var(--modal-accent-line);
+  background: ${({ theme }) => theme.mode === 'dark' ? '#171a1b' : theme.colors.surface};
+
+  ${PdfModalHeader}, ${PdfModalFooter} {
+    border-color: var(--modal-accent-line);
+    background: ${({ theme }) => theme.mode === 'dark' ? '#171a1b' : theme.colors.surface};
+  }
+
+  ${PdfModalTitle} svg, ${PdfModalFooter} time { color: var(--modal-accent); }
+
+  ${PdfDownloadButton}, ${PdfCloseButton} {
+    border-color: var(--modal-accent-line);
+    background: transparent;
+    color: ${({ theme }) => theme.colors.text};
+
+    &:hover {
+      border-color: var(--modal-accent);
+      background: ${({ theme }) => theme.mode === 'dark' ? 'rgba(155, 218, 215, 0.08)' : 'rgba(23, 96, 95, 0.06)'};
+      color: var(--modal-accent);
+    }
+
+    &:focus-visible { outline-color: var(--modal-accent); }
+  }
+
+  ${PdfDocument} {
+    background: ${({ theme }) => theme.mode === 'dark' ? '#0c1112' : theme.colors.background};
+    scrollbar-color: var(--modal-accent-line) transparent;
+  }
+`;
 
 const LEGACY_THEME_STORAGE_KEYS = ['theme', 'portfolio-theme', 'portfolio-theme-mode'];
 
@@ -63,28 +194,172 @@ const ScrollToTop: FC = () => {
   return null;
 };
 
+const InterfaceControls: FC<{ themeMode: ThemeMode; onToggleTheme: () => void }> = ({ themeMode, onToggleTheme }) => {
+  const { language, setLanguage } = useTranslation();
+
+  return (
+    <Controls>
+      {!interfaceConfig.fixedLanguage && (
+        <div role="group" aria-label="Language / Lingua">
+          <ControlButton type="button" lang="en" aria-pressed={language === 'en'} onClick={() => setLanguage('en')}>EN</ControlButton>
+          <ControlButton type="button" lang="it" aria-pressed={language === 'it'} onClick={() => setLanguage('it')}>IT</ControlButton>
+        </div>
+      )}
+      {!interfaceConfig.fixedTheme && (
+        <ControlButton
+          type="button"
+          aria-label={language === 'it' ? 'Cambia tema' : 'Toggle theme'}
+          aria-pressed={themeMode === 'light'}
+          onClick={onToggleTheme}
+        >
+          {themeMode === 'dark' ? <FiMoon aria-hidden="true" /> : <FiSun aria-hidden="true" />}
+        </ControlButton>
+      )}
+    </Controls>
+  );
+};
+
+const NeuralRoute: FC<{ theme: Theme; themeMode: ThemeMode; onToggleTheme: () => void }> = ({ theme, themeMode, onToggleTheme }) => {
+  const { pathname } = useLocation();
+  const navigate = useNavigate();
+  const selected = defaultNodes.find((node) => node.route === normalizePath(pathname).toLowerCase());
+
+  return (
+    <NeuralNavigation
+      application
+      theme={theme}
+      showHome={normalizePath(pathname).toLowerCase() === '/'}
+      selectedId={selected?.id ?? null}
+      onReturnToNetwork={() => navigate('/')}
+      controls={<InterfaceControls themeMode={themeMode} onToggleTheme={onToggleTheme} />}
+    />
+  );
+};
+
 const AppContent: FC = () => {
-  const { language } = useTranslation();
-  const [isHomeProfileHovered, setIsHomeProfileHovered] = useState(false);
-  const [isHomeEngineerHovered, setIsHomeEngineerHovered] = useState(false);
-  const [isHomeRoleHovered, setIsHomeRoleHovered] = useState(false);
+  const { language, t } = useTranslation();
+  const location = useLocation();
+  const navigate = useNavigate();
+  const isPrivacyOpen = normalizePath(location.pathname).toLowerCase() === '/privacy-policy';
+  const privacyBackgroundLocation = location.state?.backgroundLocation;
+  const routeLocation = privacyBackgroundLocation ?? location;
   const [themeMode, setThemeMode] = useState<ThemeMode>(() => 'dark');
+  const [isDownloadingCv, setIsDownloadingCv] = useState(false);
+  const [cvDownloadError, setCvDownloadError] = useState(false);
+  const [isCvOpen, setIsCvOpen] = useState(false);
+  const [numCvPages, setNumCvPages] = useState<number>();
+  const [cvLastModified, setCvLastModified] = useState<string | null>();
+  const footerRef = useRef<HTMLElement>(null);
+  const effectiveThemeMode = interfaceConfig.fixedTheme ?? themeMode;
+
+  useLayoutEffect(() => {
+    const footer = footerRef.current;
+    if (!footer) return undefined;
+
+    const updateFooterHeight = () => {
+      document.documentElement.style.setProperty('--mobile-footer-height', `${footer.getBoundingClientRect().height}px`);
+    };
+
+    updateFooterHeight();
+    const observer = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(updateFooterHeight);
+    observer?.observe(footer);
+    window.addEventListener('resize', updateFooterHeight);
+
+    return () => {
+      observer?.disconnect();
+      window.removeEventListener('resize', updateFooterHeight);
+      document.documentElement.style.removeProperty('--mobile-footer-height');
+    };
+  }, []);
 
   useEffect(() => {
-    document.documentElement.dataset.theme = themeMode;
-    document.documentElement.style.colorScheme = themeMode;
+    document.documentElement.dataset.theme = effectiveThemeMode;
+    document.documentElement.style.colorScheme = effectiveThemeMode;
     cleanupLegacyThemeStorage();
-  }, [themeMode]);
+  }, [effectiveThemeMode]);
 
   useEffect(() => {
     document.documentElement.lang = language;
   }, [language]);
 
+  useEffect(() => {
+    if (!isCvOpen && !isPrivacyOpen) return undefined;
+
+    const closeOnEscape = (event: KeyboardEvent) => {
+      if (event.key !== 'Escape') return;
+      if (isCvOpen) setIsCvOpen(false);
+      else if (isPrivacyOpen) navigate(privacyBackgroundLocation ?? '/');
+    };
+
+    const previousOverflow = document.body.style.overflow;
+    document.addEventListener('keydown', closeOnEscape);
+    document.body.style.overflow = 'hidden';
+
+    return () => {
+      document.removeEventListener('keydown', closeOnEscape);
+      document.body.style.overflow = previousOverflow;
+    };
+  }, [isCvOpen, isPrivacyOpen, navigate, privacyBackgroundLocation]);
+
+  useEffect(() => {
+    if (!isCvOpen) return undefined;
+
+    const controller = new AbortController();
+    setCvLastModified(undefined);
+
+    const loadCvLastModified = async () => {
+      try {
+        const response = await fetch(EXTERNAL_LINKS.cv, {
+          method: 'HEAD',
+          cache: 'no-store',
+          signal: controller.signal,
+        });
+        if (!response.ok) {
+          throw new Error(`Failed to retrieve CV metadata (${response.status})`);
+        }
+
+        const lastModified = response.headers.get('Last-Modified');
+        if (!lastModified) {
+          setCvLastModified(null);
+          return;
+        }
+
+        const date = new Date(lastModified);
+        if (Number.isNaN(date.getTime())) {
+          throw new Error('Supabase returned an invalid CV Last-Modified date');
+        }
+
+        setCvLastModified(date.toISOString());
+      } catch (error) {
+        if (controller.signal.aborted) return;
+        console.error('CV last-modified lookup failed:', error);
+        setCvLastModified(null);
+      }
+    };
+
+    void loadCvLastModified();
+    return () => controller.abort();
+  }, [isCvOpen]);
+
   const toggleThemeMode = () => {
     setThemeMode((currentTheme) => (currentTheme === 'light' ? 'dark' : 'light'));
   };
 
-  const activeTheme = themeMode === 'light' ? lightTheme : darkTheme;
+  const handleDownloadCv = async () => {
+    setCvDownloadError(false);
+    setIsDownloadingCv(true);
+    try {
+      await downloadCv();
+    } catch (error) {
+      console.error('CV download failed:', error);
+      setCvDownloadError(true);
+    } finally {
+      setIsDownloadingCv(false);
+    }
+  };
+
+  const activeTheme = effectiveThemeMode === 'light' ? lightTheme : darkTheme;
+  const neuralInterface = <NeuralRoute theme={activeTheme} themeMode={effectiveThemeMode} onToggleTheme={toggleThemeMode} />;
 
   useEffect(() => {
     const isProduction =
@@ -112,38 +387,190 @@ const AppContent: FC = () => {
 
   return (
     <ThemeProvider theme={activeTheme}>
-      <BrowserRouter>
         <ScrollToTop />
         <Seo />
-        <GlobalStyle />
+        <GlobalStyle $fullViewport />
         <AppLayout>
-          <Header
-            themeMode={themeMode}
-            onToggleTheme={toggleThemeMode}
-            isHomeProfileHovered={isHomeProfileHovered}
-          />
           <MainContent>
-            <Routes>
-              <Route path="/" element={<Home onProfileHoverChange={setIsHomeProfileHovered} onEngineerHoverChange={setIsHomeEngineerHovered} onRoleHoverChange={setIsHomeRoleHovered} />} />
-              <Route path="/projects" element={<Projects />} />
-              <Route path="/about" element={<About />} />
-              <Route path="/skills" element={<Skills />} />
-              <Route path="/contact" element={<Contact />} />
-              <Route path="/privacy-policy" element={<PrivacyPolicy />} />
+            <Routes location={routeLocation}>
+              <Route path="/" element={neuralInterface} />
+              <Route path="/projects" element={neuralInterface} />
+              <Route path="/about" element={neuralInterface} />
+              <Route path="/skills" element={neuralInterface} />
+              <Route path="/contact" element={neuralInterface} />
+              <Route path="/privacy-policy" element={neuralInterface} />
             </Routes>
           </MainContent>
-          <Footer isHomeEngineerHovered={isHomeEngineerHovered} isHomeRoleHovered={isHomeRoleHovered} />
-          {/* <ThemeBookmark themeMode={themeMode} onToggleTheme={toggleThemeMode} /> */}
-          {/* <LanguageBookmark language={language} /> */}
+          <LegalFooter ref={footerRef}>
+            <span className="legal-copy">
+              <span className="copyright">© 2026 Matteo De Rinaldis · {t('common.allRightsReserved')}</span>
+              <span className="legal-separator"> |{' '}</span>
+              <Link to="/privacy-policy" state={{ backgroundLocation: location }}>{t('common.privacyPolicy')}</Link>
+            </span>
+            <nav aria-label="Legal and social links">
+              <a href="https://github.com/MatteoDeRinaldis" target="_blank" rel="noopener noreferrer">GitHub</a>
+              <a href="https://linkedin.com/in/matteo-de-rinaldis" target="_blank" rel="noopener noreferrer">LinkedIn</a>
+              <button
+                type="button"
+                onClick={() => {
+                  setCvDownloadError(false);
+                  setIsCvOpen(true);
+                }}
+              >
+                {t('common.cv')}
+              </button>
+            </nav>
+          </LegalFooter>
         </AppLayout>
-      </BrowserRouter>
+        <AnimatePresence>
+          {isCvOpen && (
+            <PdfModal
+              as={motion.div}
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              exit={{ opacity: 0 }}
+              transition={{ duration: 0.24, ease: 'easeOut' }}
+              role="dialog"
+              aria-modal="true"
+              aria-labelledby="cv-modal-title"
+              onClick={(event) => {
+                if (event.target === event.currentTarget) setIsCvOpen(false);
+              }}
+            >
+              <NeuralModalContent
+                as={motion.div}
+                initial={{ opacity: 0, scale: 0.96, y: 12 }}
+                animate={{ opacity: 1, scale: 1, y: 0 }}
+                exit={{ opacity: 0, scale: 0.98, y: 8 }}
+                transition={{ duration: 0.36, ease: [0.22, 1, 0.36, 1] }}
+              >
+                <PdfModalHeader $compact>
+                  <PdfModalTitle id="cv-modal-title" $compact>
+                    <FiFileText aria-hidden="true" />
+                    {t('common.cvTitle')}
+                  </PdfModalTitle>
+                  <div>
+                    <PdfDownloadButton
+                      as="button"
+                      $compact
+                      type="button"
+                      onClick={handleDownloadCv}
+                      disabled={isDownloadingCv}
+                      aria-label={t('common.downloadCv')}
+                    >
+                      <FiDownload aria-hidden="true" />
+                    </PdfDownloadButton>
+                    <PdfCloseButton
+                      $compact
+                      type="button"
+                      onClick={() => setIsCvOpen(false)}
+                      aria-label={t('common.closeCv')}
+                    >
+                      <FiX aria-hidden="true" />
+                    </PdfCloseButton>
+                  </div>
+                </PdfModalHeader>
+                {cvDownloadError && <CvDownloadError role="alert">{t('common.errorCv')}</CvDownloadError>}
+                <PdfDocument>
+                  <PdfViewerDocument
+                    file={EXTERNAL_LINKS.cv}
+                    onLoadSuccess={({ numPages: loadedPages }: { numPages: number }) => setNumCvPages(loadedPages)}
+                    loading={t('common.loadingCv')}
+                    error={t('common.errorCv')}
+                  >
+                    {Array.from(new Array(numCvPages || 0), (_, index) => (
+                      <Page
+                        key={`cv-page-${index + 1}`}
+                        pageNumber={index + 1}
+                        width={720}
+                        renderTextLayer={false}
+                        renderAnnotationLayer={false}
+                      />
+                    ))}
+                  </PdfViewerDocument>
+                </PdfDocument>
+                <PdfModalFooter>
+                  <span>{t('common.cvLastUpdated')}:</span>
+                  {cvLastModified
+                    ? (
+                      <time dateTime={cvLastModified}>
+                        {new Intl.DateTimeFormat(language, { dateStyle: 'medium' }).format(new Date(cvLastModified))}
+                      </time>
+                    )
+                    : (
+                      <span>
+                        {cvLastModified === undefined
+                          ? t('common.cvUpdateDateLoading')
+                          : t('common.cvUpdateDateUnavailable')}
+                      </span>
+                    )}
+                </PdfModalFooter>
+              </NeuralModalContent>
+            </PdfModal>
+          )}
+        </AnimatePresence>
+        <AnimatePresence>
+          {isPrivacyOpen && (
+            <PdfModal
+              as={motion.div}
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              exit={{ opacity: 0 }}
+              transition={{ duration: 0.24, ease: 'easeOut' }}
+              role="dialog"
+              aria-modal="true"
+              aria-labelledby="privacy-modal-title"
+              onClick={(event) => {
+                if (event.target === event.currentTarget) navigate(privacyBackgroundLocation ?? '/');
+              }}
+            >
+              <NeuralModalContent
+                as={motion.div}
+                initial={{ opacity: 0, scale: 0.96, y: 12 }}
+                animate={{ opacity: 1, scale: 1, y: 0 }}
+                exit={{ opacity: 0, scale: 0.98, y: 8 }}
+                transition={{ duration: 0.36, ease: [0.22, 1, 0.36, 1] }}
+              >
+                <PdfModalHeader $compact>
+                  <PdfModalTitle id="privacy-modal-title" $compact>
+                    <FiLock aria-hidden="true" />
+                    {t('common.privacyPolicy')}
+                  </PdfModalTitle>
+                  <div>
+                    <PdfCloseButton
+                      $compact
+                      type="button"
+                      onClick={() => navigate(privacyBackgroundLocation ?? '/')}
+                      aria-label={t('common.closePrivacyPolicy')}
+                    >
+                      <FiX aria-hidden="true" />
+                    </PdfCloseButton>
+                  </div>
+                </PdfModalHeader>
+                <PdfDocument>
+                  <PrivacyPolicy />
+                </PdfDocument>
+                <PdfModalFooter>
+                  <span>{t('common.cvLastUpdated')}:</span>
+                  <time dateTime={privacyPolicyLastUpdated}>
+                    {new Intl.DateTimeFormat(language, { dateStyle: 'long', timeZone: 'UTC' }).format(
+                      new Date(`${privacyPolicyLastUpdated}T00:00:00Z`),
+                    )}
+                  </time>
+                </PdfModalFooter>
+              </NeuralModalContent>
+            </PdfModal>
+          )}
+        </AnimatePresence>
     </ThemeProvider>
   );
 };
 
 const App: FC = () => (
-  <LanguageProvider>
-    <AppContent />
+  <LanguageProvider fixedLanguage={interfaceConfig.fixedLanguage}>
+    <BrowserRouter>
+      <AppContent />
+    </BrowserRouter>
   </LanguageProvider>
 );
 

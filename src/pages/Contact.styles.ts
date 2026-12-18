@@ -28,6 +28,8 @@ export const ContactPageWrapper = styled(PageWrapper)`
     --st-offset: ${({ theme }) => theme.spacing[6]};
     bottom: calc(${({ theme }) => theme.spacing[6]} + 4.5rem);
     font-size: ${({ theme }) => theme.fontSizes.sm};
+    width: fit-content;
+    max-width: min(var(--st-w), calc(100vw - 2 * var(--st-offset)));
   }
 
   @media ${({ theme }) => theme.breakpoints.mobilePortrait} {
@@ -128,13 +130,12 @@ export const ContactCardBody = styled.div`
   flex-direction: column;
   gap: 2rem;
   padding: 1.5rem 2rem 3rem;
+  background-color: ${({ theme }) => theme.mode === 'dark' ? '#11191a' : '#e3e9e8'};
 
   @media ${({ theme }) => theme.breakpoints.mobilePortrait} {
     padding: ${({ theme }) => theme.spacing[6]};
     border: 1px solid ${({ theme }) => theme.colors.border};
     border-radius: ${({ theme }) => theme.borderRadius.md};
-    background-color: ${({ theme }) =>
-      theme.mode === 'dark' ? 'rgba(23, 23, 23, 0.35)' : 'rgba(255, 255, 255, 0.35)'};
     box-shadow: ${({ theme }) => theme.shadows.sm};
   }
 `;
@@ -215,18 +216,19 @@ export const Field = styled.div`
 `;
 
 export const Label = styled.label`
-  color: ${({ theme }) => theme.colors.text};
+  color: var(--neural-accent);
   font-size: ${({ theme }) => theme.fontSizes.sm};
   font-weight: ${({ theme }) => theme.fontWeights.semibold};
   letter-spacing: 0.04em;
 `;
 
-export const FieldError = styled.span`
+export const FieldError = styled.span<{ $hidden?: boolean }>`
   display: inline-flex;
   align-items: center;
   gap: ${({ theme }) => theme.spacing[2]};
   color: ${({ theme }) => theme.colors.error};
   font-size: ${({ theme }) => theme.fontSizes.sm};
+  visibility: ${({ $hidden }) => $hidden ? 'hidden' : 'visible'};
 
   svg {
     flex: 0 0 auto;
@@ -241,7 +243,7 @@ const inputStyles = css`
   border: 1px solid ${({ theme }) => theme.colors.border};
   border-radius: ${({ theme }) => theme.borderRadius.sm};
   padding: ${({ theme }) => theme.spacing[3]} ${({ theme }) => theme.spacing[4]};
-  background: ${({ theme }) => theme.colors.surface};
+  background: ${({ theme }) => theme.mode === 'dark' ? '#11181a' : '#edf0ef'};
   color: ${({ theme }) => theme.colors.text};
   font: inherit;
   transition: border-color ${({ theme }) => theme.transitions.base}, box-shadow ${({ theme }) => theme.transitions.base};
@@ -265,6 +267,7 @@ export const Input = styled.input`
 export const Message = styled.textarea`
   ${inputStyles}
   min-height: 140px;
+  max-height: 140px;
   resize: vertical;
 `;
 
@@ -278,6 +281,7 @@ export const SubmitButton = styled.button`
   background: ${({ theme }) => theme.colors.primary};
   color: ${({ theme }) => theme.colors.background};
   font: inherit;
+  line-height: 1.4;
   font-weight: ${({ theme }) => theme.fontWeights.semibold};
   cursor: pointer;
 
@@ -318,7 +322,7 @@ export const SubmitButton = styled.button`
   transition: background-color ${({ theme }) => theme.transitions.base}, color ${({ theme }) => theme.transitions.base}, box-shadow ${({ theme }) => theme.transitions.base};
 
   &:hover {
-    background: ${({ theme }) => theme.colors.background};
+    background: #11181a;
     color: ${({ theme }) => theme.colors.primary};
     box-shadow: ${({ theme }) => theme.shadows.md};
   }
@@ -326,33 +330,6 @@ export const SubmitButton = styled.button`
   &:focus-visible {
     outline: 2px solid ${({ theme }) => theme.colors.primary};
     outline-offset: 3px;
-  }
-`;
-
-export const ContactMobileSubmit = styled.button`
-  align-self: flex-end;
-  padding: 14px 28px;
-  border: 1px solid ${({ theme }) => theme.colors.border};
-  border-radius: ${({ theme }) => theme.borderRadius.md};
-  background: #0b0b0b;
-  color: #f5f5f5;
-  font: inherit;
-  line-height: 1;
-  cursor: pointer;
-  transition: background-color ${({ theme }) => theme.transitions.fast};
-
-  &:active:not(:disabled) {
-    background: #252525;
-  }
-
-  &:focus-visible {
-    outline: 2px solid ${({ theme }) => theme.colors.primary};
-    outline-offset: 3px;
-  }
-
-  &:disabled {
-    opacity: 0.5;
-    cursor: wait;
   }
 `;
 

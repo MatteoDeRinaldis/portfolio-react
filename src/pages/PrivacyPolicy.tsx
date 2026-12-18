@@ -1,24 +1,17 @@
 import React, { FC } from 'react';
 import { motion } from 'motion/react';
-import { FiLock } from 'react-icons/fi';
-import { PageDescription, PageTitle } from '../components/PageLayout';
 import { useTranslation } from '../i18n';
-import { PrivacyPageWrapper, PrivacyBackgroundIcon, PrivacyPageContent, PrivacySection, PrivacySubsection, PrivacyMeta, PrivacyList, PrivacyContact } from './PrivacyPolicy.styles';
+import { PrivacyPageWrapper, PrivacyPageContent, PrivacySection, PrivacySubsection, PrivacyList, PrivacyContact } from './PrivacyPolicy.styles';
+
+export const privacyPolicyLastUpdated = '2026-11-06';
 
 type PrivacyCopy = {
-  description: string;
-  updated: string;
-  updatedDate: string;
   intro: string;
   sections: Array<{ title: string; paragraphs?: string[]; subsections?: Array<{ title: string; paragraphs: string[]; list?: string[] }>; list?: string[] }>;
 };
 
 const privacyCopy: Record<'it' | 'en', PrivacyCopy> = {
   it: {
-    description:
-      'Informativa sul trattamento dei dati personali del portfolio di Matteo De Rinaldis.',
-    updated: 'Ultimo aggiornamento:',
-    updatedDate: '6 novembre 2026',
     intro:
       'La presente Privacy Policy descrive come vengono trattati i dati personali degli utenti che visitano il sito portfolio di Matteo De Rinaldis, disponibile all’indirizzo https://matteoderinaldis.com.',
 
@@ -149,12 +142,7 @@ const privacyCopy: Record<'it' | 'en', PrivacyCopy> = {
       },
     ],
   },
-
   en: {
-    description:
-      'Privacy information for the portfolio website of Matteo De Rinaldis.',
-    updated: 'Last updated:',
-    updatedDate: '6 November 2026',
     intro:
       'This Privacy Policy describes how personal data is handled when users visit the portfolio website of Matteo De Rinaldis, available at https://matteoderinaldis.com.',
 
@@ -287,50 +275,62 @@ const privacyCopy: Record<'it' | 'en', PrivacyCopy> = {
   },
 };
 
+const emphasizedPrivacyTerm = /^(?:Matteo De Rinaldis|Cloudflare Web Analytics|Microsoft Clarity|Hetzner Online GmbH|Supabase Storage|Web3Forms|Netlify|Supabase|Cloudflare|GitHub|LinkedIn|CleanTalk|Akismet|SparrowDesk|AWS|localStorage|HTTPS)$/i;
+
+const renderPrivacyText = (text: string) => (
+  text.split(/(https?:\/\/[^\s<>"']+|[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}|Matteo De Rinaldis|Cloudflare Web Analytics|Microsoft Clarity|Hetzner Online GmbH|Supabase Storage|Web3Forms|Netlify|Supabase|Cloudflare|GitHub|LinkedIn|CleanTalk|Akismet|SparrowDesk|\bAWS\b|\blocalStorage\b|\bHTTPS\b)/gi)
+    .map((part, index) => {
+      if (/^https?:\/\//i.test(part)) {
+        const url = part.replace(/[.,;:!?]+$/, '');
+        const trailingPunctuation = part.slice(url.length);
+        return (
+          <React.Fragment key={index}>
+            <a href={url} target="_blank" rel="noopener noreferrer"><strong><em>{url}</em></strong></a>
+            {trailingPunctuation}
+          </React.Fragment>
+        );
+      }
+
+      if (/^[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}$/i.test(part)) {
+        return <a key={index} href={`mailto:${part}`}><strong><em>{part}</em></strong></a>;
+      }
+
+      return emphasizedPrivacyTerm.test(part)
+        ? <strong key={index}><em>{part}</em></strong>
+        : part;
+    })
+);
+
 export const PrivacyPolicy: FC = () => {
   const { language } = useTranslation();
   const copy = privacyCopy[language];
 
   return (
-  <PrivacyPageWrapper>
-    <PageTitle
-      as={motion.h2}
-      initial={{ opacity: 0, x: -40 }}
-      animate={{ opacity: 1, x: 0 }}
-      transition={{ duration: 0.45, delay: 0.1, ease: 'easeOut' }}
-    >
-      Privacy Policy
-    </PageTitle>
-    <PageDescription
-      as={motion.p}
-      initial={{ opacity: 0, x: -40 }}
-      animate={{ opacity: 1, x: 0 }}
-      transition={{ duration: 0.45, delay: 0.3, ease: 'easeOut' }}
-    >
-      {copy.description}
-    </PageDescription>
-
-    <PrivacyPageContent as={motion.article} initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ duration: 0.55, delay: 0.45, ease: 'easeOut' }}>
-      <PrivacyMeta><strong>{copy.updated}</strong> {copy.updatedDate}</PrivacyMeta>
-      <p>{copy.intro}</p>
-      {copy.sections.map((section) => (
-        <PrivacySection key={section.title}>
-          <h3>{section.title}</h3>
-          {section.paragraphs?.map((paragraph) => paragraph.includes('|') ? <PrivacyContact key={paragraph}>{paragraph.split('|').map((line) => <React.Fragment key={line}>{line}<br /></React.Fragment>)}</PrivacyContact> : <p key={paragraph}>{paragraph}</p>)}
-          {section.subsections?.map((subsection) => <PrivacySubsection key={subsection.title}><h4>{subsection.title}</h4>{subsection.paragraphs.map((paragraph) => <p key={paragraph}>{paragraph}</p>)}{subsection.list ? <PrivacyList>{subsection.list.map((item) => <li key={item}>{item}</li>)}</PrivacyList> : null}</PrivacySubsection>)}
-          {section.list ? <PrivacyList>{section.list.map((item) => <li key={item}>{item}</li>)}</PrivacyList> : null}
-        </PrivacySection>
-      ))}
-    </PrivacyPageContent>
-    <PrivacyBackgroundIcon
-      as={motion.div}
-      aria-hidden="true"
-      initial={{ opacity: 0, x: 320, rotate: -25 }}
-      animate={{ opacity: 0.16, x: 0, rotate: -25 }}
-      transition={{ duration: 1.1, delay: 0.5, ease: 'easeOut' }}
-    >
-      <FiLock />
-    </PrivacyBackgroundIcon>
-  </PrivacyPageWrapper>
+    <PrivacyPageWrapper>
+      <PrivacyPageContent
+        as={motion.article}
+        initial={{ opacity: 0 }}
+        animate={{ opacity: 1 }}
+        transition={{ duration: 0.4, ease: 'easeOut' }}
+      >
+        <p>{renderPrivacyText(copy.intro)}</p>
+        {copy.sections.map((section) => (
+          <PrivacySection key={section.title}>
+            <h3>{section.title}</h3>
+            {section.paragraphs?.map((paragraph) => paragraph.includes('|')
+              ? <PrivacyContact key={paragraph}>{paragraph.split('|').map((line) => <React.Fragment key={line}>{renderPrivacyText(line)}<br /></React.Fragment>)}</PrivacyContact>
+              : <p key={paragraph}>{renderPrivacyText(paragraph)}</p>)}
+            {section.subsections?.map((subsection) => (
+              <PrivacySubsection key={subsection.title}>
+                <h4>{subsection.title}</h4>
+                {subsection.paragraphs.map((paragraph) => <p key={paragraph}>{renderPrivacyText(paragraph)}</p>)}
+                {subsection.list ? <PrivacyList>{subsection.list.map((item) => <li key={item}>{renderPrivacyText(item)}</li>)}</PrivacyList> : null}
+              </PrivacySubsection>
+            ))}
+            {section.list ? <PrivacyList>{section.list.map((item) => <li key={item}>{renderPrivacyText(item)}</li>)}</PrivacyList> : null}
+          </PrivacySection>
+        ))}
+      </PrivacyPageContent>
+    </PrivacyPageWrapper>
   );
 };

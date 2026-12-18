@@ -1,4 +1,4 @@
-import React, { FC, useEffect, useRef, useState } from 'react';
+import React, { FC, useEffect, useMemo, useRef, useState } from 'react';
 import { motion } from 'motion/react';
 import styled, { keyframes, useTheme } from 'styled-components';
 import { FiBriefcase, FiCalendar, FiChevronDown, FiCode, FiGitBranch, FiLayers, FiMapPin, FiUsers } from 'react-icons/fi';
@@ -6,13 +6,20 @@ import { PageDescription, PageSection, PageTitle, PageWrapper } from '../compone
 import { ChromaGrid } from '../components/react-bits/ChromaGrid';
 import { TargetCursor } from '../components/react-bits/TargetCursor';
 import { useTranslation } from '../i18n';
-import { getLocalizedProfessionalExperiences } from '../data/cv';
+import { getLocalizedPersonalProjects, getLocalizedProfessionalExperiences } from '../data/cv';
 import { MobileProjectCard } from '../components/common/MobileProjectCard';
 import { ContactStarBorder } from '../components/ContactStarBorder';
 import Carousel from '../components/react-bits/Carousel';
 import { CompactCarousel } from '../components/react-bits/CompactCarousel.styles';
 import GradualBlur from '../components/react-bits/GradualBlur';
 import type { ProjectExperience } from '../data/cv';
+
+type TimelineExperience = {
+  company: string;
+  location?: string;
+  period: string;
+  projects: ProjectExperience[];
+};
 
 const ProjectsPageWrapper = styled(PageWrapper)`
   position: relative;
@@ -558,7 +565,7 @@ const ExperienceLocation = styled.span`
   line-height: 1.35;
 `;
 
-const ExperienceDate = styled.span<{ $isActive: boolean; $isExpanded: boolean }>`
+const ExperienceDate = styled.span<{ $isActive: boolean; $isExpanded: boolean; $allowMobileToggle?: boolean }>`
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -586,7 +593,7 @@ const ExperienceDate = styled.span<{ $isActive: boolean; $isExpanded: boolean }>
 
   .accordion-chevron {
     @media ${({ theme }) => theme.breakpoints.mobilePortrait} {
-      display: none;
+      display: ${({ $allowMobileToggle }) => ($allowMobileToggle ? 'block' : 'none')};
     }
   }
 `;
@@ -876,6 +883,37 @@ const Technology = styled.li`
   }
 `;
 
+const PersonalProjectGrid = styled.div`
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: ${({ theme }) => theme.spacing[6]};
+
+  @media (max-width: ${({ theme }) => theme.breakpoints.mobile}) {
+    grid-template-columns: minmax(0, 1fr);
+  }
+`;
+
+const PersonalProjectCard = styled(ExperienceProject)`
+  @media ${({ theme }) => theme.breakpoints.mobilePortrait} {
+    padding: ${({ theme }) => theme.spacing[4]};
+    border: 1px solid ${({ theme }) => theme.colors.border};
+    background-color: ${({ theme }) => (theme.mode === 'dark' ? 'rgba(23, 23, 23, 0.16)' : 'rgba(255, 255, 255, 0.2)')};
+    background-image: linear-gradient(135deg, rgba(255, 255, 255, 0.08), transparent 70%);
+    backdrop-filter: blur(22px) saturate(1.2);
+    -webkit-backdrop-filter: blur(22px) saturate(1.2);
+  }
+`;
+
+const PersonalProjectContent = styled(DesktopProjectContent)`
+  @media ${({ theme }) => theme.breakpoints.mobilePortrait} {
+    display: flex;
+  }
+`;
+
+const PersonalTechnologyList = styled(TechnologyList)`
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+`;
+
 export const Projects: FC = () => {
   const theme = useTheme();
   const overviewRef = useRef<HTMLDivElement>(null);
@@ -888,9 +926,22 @@ export const Projects: FC = () => {
   const [isOverviewAtEnd, setIsOverviewAtEnd] = useState(false);
   const [activeCompanyIndex, setActiveCompanyIndex] = useState<number | null>(null);
   const [hoveredCompanyIndex, setHoveredCompanyIndex] = useState<number | null>(null);
-  const experiences = getLocalizedProfessionalExperiences(language);
+  const professionalExperiences = getLocalizedProfessionalExperiences(language);
+  const personalProjects = getLocalizedPersonalProjects(language);
+  const personalExperiences = useMemo<TimelineExperience[]>(
+    () => [{
+      company: t('projects.personalProjectsTitle'),
+      period: '',
+      projects: personalProjects,
+    }],
+    [t, personalProjects],
+  );
+  const experiences = useMemo<TimelineExperience[]>(
+    () => [...professionalExperiences, ...personalExperiences],
+    [professionalExperiences, personalExperiences],
+  );
   const maxMobileTechnologyRows = Math.ceil(
-    Math.max(...experiences.flatMap((experience) => experience.projects.map((project) => project.technologies.length))) /
+    Math.max(...professionalExperiences.flatMap((experience) => experience.projects.map((project) => project.technologies.length))) /
       MOBILE_PROJECT_BADGE_COLUMNS,
   );
   const mobileProjectCardHeight =
@@ -1026,7 +1077,7 @@ export const Projects: FC = () => {
   };
 
   const toggleExperience = (index: number) => {
-    if (isMobile) return;
+    if (isMobile && index < professionalExperiences.length) return;
 
     pendingCompanyScrollRef.current = null;
     setExpandedExperiences((current) => {
@@ -1037,6 +1088,214 @@ export const Projects: FC = () => {
     });
     document.getElementById(`company-${index}`)?.scrollIntoView({ behavior: 'smooth', block: 'start' });
   };
+
+  const renderExperienceSection = (sectionTitle: string) => (
+    <ProjectsExperienceLayout>
+      <ExperienceSection
+        as={motion.section}
+        initial="hidden"
+        animate="visible"
+        variants={fadeVariants}
+        transition={{ duration: 0.55, delay: 0.55, ease: 'easeOut' }}
+      >
+        <TimelineTitle>{sectionTitle}</TimelineTitle>
+        <ExperienceTimeline>
+          {experiences.map((experience, index) => {
+            const isPersonal = index >= professionalExperiences.length;
+            const isExpanded = (isMobile && !isPersonal) || expandedExperiences.has(index);
+            const panelId = `experience-projects-${index}`;
+
+            return (
+              <ExperienceTimelineItem
+                id={`company-${index}`}
+                $isExpanded={isExpanded}
+                key={`${experience.company}-${experience.period}`}
+                initial={{ opacity: 0 }}
+                animate={{ opacity: 1 }}
+                transition={{ duration: 0.16, ease: 'easeOut' }}
+              >
+                <ExperienceContentFrame $isExpanded={isExpanded}>
+                  <ExperienceHeader
+                    $isExpanded={isExpanded}
+                    $isActive={activeCompanyIndex === index}
+                    data-sidebar-hovered={hoveredCompanyIndex === index ? 'true' : undefined}
+                    role={isMobile && !isPersonal ? undefined : 'button'}
+                    tabIndex={isMobile && !isPersonal ? undefined : 0}
+                    aria-expanded={isExpanded}
+                    aria-controls={panelId}
+                    onClick={() => {
+                      if (!isMobile || isPersonal) toggleExperience(index);
+                    }}
+                    onKeyDown={(event) => {
+                      if ((!isMobile || isPersonal) && (event.key === 'Enter' || event.key === ' ')) {
+                        event.preventDefault();
+                        toggleExperience(index);
+                      }
+                    }}
+                  >
+                    <ExperienceIdentity>
+                      <ExperienceCompany>{experience.company}</ExperienceCompany>
+                      {experience.location && (
+                        <>
+                          <ExperienceSeparator aria-hidden="true">|</ExperienceSeparator>
+                          <ExperienceLocation>
+                            <FiMapPin aria-hidden="true" />
+                            {experience.location}
+                          </ExperienceLocation>
+                        </>
+                      )}
+                    </ExperienceIdentity>
+                    <ExperienceDate $isActive={activeCompanyIndex === index} $isExpanded={isExpanded} $allowMobileToggle={isPersonal}>
+                      {experience.location && <FiCalendar aria-hidden="true" />}
+                      {experience.period}
+                      <FiChevronDown className="accordion-chevron" aria-hidden="true" />
+                    </ExperienceDate>
+                    {activeCompanyIndex === index && (
+                      <ContactStarBorder
+                        color={theme.mode === 'dark' ? '#ffffff' : '#18181b'}
+                        trailColor={theme.mode === 'dark' ? '#ffffff' : '#18181b'}
+                        duration={5}
+                        direction="clockwise"
+                        stars={2}
+                        trailLength={1}
+                        thickness={1}
+                        radius={8}
+                        glow={0.5}
+                        hover="brighten"
+                        sparkle={false}
+                        clickPulse
+                        theme={theme.mode}
+                      />
+                    )}
+                  </ExperienceHeader>
+                  <ExperienceCardsPanel
+                    id={panelId}
+                    initial={false}
+                    animate={{
+                      height: isExpanded ? 'auto' : 0,
+                      opacity: isExpanded ? 1 : 0,
+                      paddingTop: isExpanded
+                        ? (isMobile ? theme.spacing[2] : `calc(15px + ${theme.spacing[2]})`)
+                        : 0,
+                      paddingBottom: isExpanded ? (isMobile ? 15 : theme.spacing[6]) : 0,
+                    }}
+                    transition={{
+                      height: { duration: 0.4, ease: [0.22, 1, 0.36, 1] },
+                      opacity: { duration: isExpanded ? 0.28 : 0.18, ease: 'easeOut' },
+                      paddingTop: { duration: 0.4, ease: [0.22, 1, 0.36, 1] },
+                      paddingBottom: { duration: 0.4, ease: [0.22, 1, 0.36, 1] },
+                      marginBottom: { duration: 0.4, ease: [0.22, 1, 0.36, 1] },
+                    }}
+                    onAnimationComplete={() => {
+                      if (isExpanded && pendingCompanyScrollRef.current === index) {
+                        pendingCompanyScrollRef.current = null;
+                        document.getElementById(`company-${index}`)?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+                      }
+                    }}
+                    aria-hidden={!isExpanded}
+                    inert={!isExpanded}
+                  >
+                    {isPersonal ? (
+                      <ChromaGrid
+                        accent={theme.mode === 'dark' ? '#f5f5f5' : '#1a1a1a'}
+                        radius={300}
+                        cardRadius={parseFloat(theme.borderRadius.md) * 16 || 8}
+                      >
+                        <PersonalProjectGrid>
+                          {experience.projects.map((project) => (
+                            <PersonalProjectCard
+                              as={motion.section}
+                              key={project.client}
+                              whileHover={{ scale: 1.012 }}
+                              transition={{ duration: 0.22, ease: 'easeOut' }}
+                              className="chroma-card"
+                              data-chroma-area=""
+                            >
+                              <PersonalProjectContent>
+                                <ProjectClient className="project-client">{project.client}</ProjectClient>
+                                <ProjectDescription>{project.description}</ProjectDescription>
+                                <PersonalTechnologyList aria-label={`${project.client} technologies`}>
+                                  {project.technologies.map((technology) => (
+                                    <Technology key={technology}>{technology}</Technology>
+                                  ))}
+                                </PersonalTechnologyList>
+                              </PersonalProjectContent>
+                            </PersonalProjectCard>
+                          ))}
+                        </PersonalProjectGrid>
+                      </ChromaGrid>
+                    ) : <CompanyProjectCarousel
+                      company={experience.company}
+                      projects={experience.projects}
+                      mobileCardHeight={mobileProjectCardHeight}
+                    >
+                      {experience.projects.map((project) => (
+                        <ExperienceProject
+                          as={motion.section}
+                          key={`${experience.company}-${project.client}`}
+                          animate={{
+                            opacity: isExpanded ? (activeCompanyIndex === index ? 1 : 0.68) : 0,
+                            y: isExpanded ? 0 : -8,
+                          }}
+                          whileHover={{ scale: 1.012 }}
+                          whileFocus={{ scale: 1.012 }}
+                          transition={{ duration: 0.22, ease: 'easeOut' }}
+                          className="chroma-card"
+                          data-chroma-area=""
+                        >
+                          <DesktopProjectContent>
+                            <ProjectClient className="project-client">{project.client}</ProjectClient>
+                            <ProjectDescription>{project.description}</ProjectDescription>
+                            <TechnologyList aria-label={`${project.client} technologies`}>
+                              {project.technologies.map((technology) => (
+                                <Technology key={`${project.client}-${technology}`}>{technology}</Technology>
+                              ))}
+                            </TechnologyList>
+                          </DesktopProjectContent>
+                          <MobileProjectCard client={project.client} description={project.description} technologies={project.technologies} />
+                        </ExperienceProject>
+                      ))}
+                    </CompanyProjectCarousel>}
+                  </ExperienceCardsPanel>
+                </ExperienceContentFrame>
+              </ExperienceTimelineItem>
+            );
+          })}
+        </ExperienceTimeline>
+      </ExperienceSection>
+      <CompanySidebar $isPageScrolled={isPageScrolled} aria-label={sectionTitle}>
+        <CompanySidebarContent
+          initial={{ opacity: 0, x: 80 }}
+          animate={{ opacity: 1, x: 0 }}
+          transition={{ duration: 0.8, delay: 1, ease: 'easeOut' }}
+        >
+          <CompanySidebarTitle $isPageScrolled={isPageScrolled}>{sectionTitle}</CompanySidebarTitle>
+          <CompanyList style={{ '--company-count': experiences.length } as React.CSSProperties}>
+            {experiences.map((experience, index) => {
+              return (
+                <CompanyListItem $isActive={activeCompanyIndex === index} key={`${experience.company}-sidebar`}>
+                  <CompanyLink
+                    as={motion.button}
+                    type="button"
+                    $isActive={activeCompanyIndex === index}
+                    aria-current={activeCompanyIndex === index ? 'location' : undefined}
+                    onClick={() => scrollToCompany(index)}
+                    onMouseEnter={() => setHoveredCompanyIndex(index)}
+                    onMouseLeave={() => setHoveredCompanyIndex(null)}
+                    whileHover={{ scale: 1.035 }}
+                    whileFocus={{ scale: 1.035 }}
+                    transition={{ duration: 0.16, ease: 'easeOut' }}
+                  >
+                    <span>{experience.company}</span>
+                  </CompanyLink>
+                </CompanyListItem>
+              );
+            })}
+          </CompanyList>
+        </CompanySidebarContent>
+      </CompanySidebar>
+    </ProjectsExperienceLayout>
+  );
 
   return (
     <ProjectsPageWrapper>
@@ -1089,175 +1348,7 @@ export const Projects: FC = () => {
       </OverviewCarousel>
       </div>
 
-      <ProjectsExperienceLayout>
-        <ExperienceSection
-          as={motion.section}
-          initial="hidden"
-          animate="visible"
-          variants={fadeVariants}
-          transition={{ duration: 0.55, delay: 0.55, ease: 'easeOut' }}
-        >
-          <TimelineTitle>{t('projects.carouselTitle')}</TimelineTitle>
-          <ExperienceTimeline>
-            {experiences.map((experience, index) => {
-              const isExpanded = isMobile || expandedExperiences.has(index);
-              const panelId = `experience-projects-${index}`;
-
-              return (
-                <ExperienceTimelineItem
-                  id={`company-${index}`}
-                  $isExpanded={isExpanded}
-                  key={`${experience.company}-${experience.period}`}
-                  initial={{ opacity: 0 }}
-                  animate={{ opacity: 1 }}
-                  transition={{ duration: 0.16, ease: 'easeOut' }}
-                >
-                  <ExperienceContentFrame $isExpanded={isExpanded}>
-                    <ExperienceHeader
-                      $isExpanded={isExpanded}
-                      $isActive={activeCompanyIndex === index}
-                      data-sidebar-hovered={hoveredCompanyIndex === index ? 'true' : undefined}
-                      role={isMobile ? undefined : 'button'}
-                      tabIndex={isMobile ? undefined : 0}
-                      aria-expanded={isExpanded}
-                      aria-controls={panelId}
-                      onClick={() => {
-                        if (!isMobile) toggleExperience(index);
-                      }}
-                      onKeyDown={(event) => {
-                        if (!isMobile && (event.key === 'Enter' || event.key === ' ')) {
-                          event.preventDefault();
-                          toggleExperience(index);
-                        }
-                      }}
-                    >
-                      <ExperienceIdentity>
-                        <ExperienceCompany>{experience.company}</ExperienceCompany>
-                        <ExperienceSeparator aria-hidden="true">|</ExperienceSeparator>
-                        <ExperienceLocation>
-                          <FiMapPin aria-hidden="true" />
-                          {experience.location}
-                        </ExperienceLocation>
-                      </ExperienceIdentity>
-                      <ExperienceDate $isActive={activeCompanyIndex === index} $isExpanded={isExpanded}>
-                        <FiCalendar aria-hidden="true" />
-                        {experience.period}
-                        <FiChevronDown className="accordion-chevron" aria-hidden="true" />
-                      </ExperienceDate>
-                      {activeCompanyIndex === index && (
-                        <ContactStarBorder
-                          color={theme.mode === 'dark' ? '#ffffff' : '#18181b'}
-                          trailColor={theme.mode === 'dark' ? '#ffffff' : '#18181b'}
-                          duration={5}
-                          direction="clockwise"
-                          stars={2}
-                          trailLength={1}
-                          thickness={1}
-                          radius={8}
-                          glow={0.5}
-                          hover="brighten"
-                          sparkle={false}
-                          clickPulse
-                          theme={theme.mode}
-                        />
-                      )}
-                  </ExperienceHeader>
-                  <ExperienceCardsPanel
-                      id={panelId}
-                      initial={false}
-                      animate={{
-                        height: isExpanded ? 'auto' : 0,
-                        opacity: isExpanded ? 1 : 0,
-                        paddingTop: isExpanded
-                          ? (isMobile ? theme.spacing[2] : `calc(15px + ${theme.spacing[2]})`)
-                          : 0,
-                        paddingBottom: isExpanded ? (isMobile ? 15 : theme.spacing[6]) : 0,
-                      }}
-                      transition={{
-                        height: { duration: 0.4, ease: [0.22, 1, 0.36, 1] },
-                        opacity: { duration: isExpanded ? 0.28 : 0.18, ease: 'easeOut' },
-                        paddingTop: { duration: 0.4, ease: [0.22, 1, 0.36, 1] },
-                        paddingBottom: { duration: 0.4, ease: [0.22, 1, 0.36, 1] },
-                        marginBottom: { duration: 0.4, ease: [0.22, 1, 0.36, 1] },
-                      }}
-                      onAnimationComplete={() => {
-                        if (isExpanded && pendingCompanyScrollRef.current === index) {
-                          pendingCompanyScrollRef.current = null;
-                          document.getElementById(`company-${index}`)?.scrollIntoView({ behavior: 'smooth', block: 'start' });
-                        }
-                      }}
-                      aria-hidden={!isExpanded}
-                      inert={!isExpanded}
-                    >
-                      <CompanyProjectCarousel
-                        company={experience.company}
-                        projects={experience.projects}
-                        mobileCardHeight={mobileProjectCardHeight}
-                      >
-                        {experience.projects.map((project) => (
-                          <ExperienceProject
-                            as={motion.section}
-                            key={`${experience.company}-${project.client}`}
-                            animate={{
-                              opacity: isExpanded ? (activeCompanyIndex === index ? 1 : 0.68) : 0,
-                              y: isExpanded ? 0 : -8,
-                            }}
-                            whileHover={{ scale: 1.012 }}
-                            whileFocus={{ scale: 1.012 }}
-                            transition={{ duration: 0.22, ease: 'easeOut' }}
-                            className="chroma-card"
-                            data-chroma-area=""
-                          >
-                            <DesktopProjectContent>
-                              <ProjectClient className="project-client">{project.client}</ProjectClient>
-                              <ProjectDescription>{project.description}</ProjectDescription>
-                              <TechnologyList aria-label={`${project.client} technologies`}>
-                                {project.technologies.map((technology) => (
-                                  <Technology key={`${project.client}-${technology}`}>{technology}</Technology>
-                                ))}
-                              </TechnologyList>
-                            </DesktopProjectContent>
-                            <MobileProjectCard client={project.client} description={project.description} technologies={project.technologies} />
-                          </ExperienceProject>
-                        ))}
-                      </CompanyProjectCarousel>
-                    </ExperienceCardsPanel>
-                  </ExperienceContentFrame>
-                </ExperienceTimelineItem>
-              );
-            })}
-          </ExperienceTimeline>
-        </ExperienceSection>
-        <CompanySidebar $isPageScrolled={isPageScrolled} aria-label="Companies">
-          <CompanySidebarContent
-            initial={{ opacity: 0, x: 80 }}
-            animate={{ opacity: 1, x: 0 }}
-            transition={{ duration: 0.8, delay: 1, ease: 'easeOut' }}
-          >
-            <CompanySidebarTitle $isPageScrolled={isPageScrolled}>{t('projects.carouselTitle')}</CompanySidebarTitle>
-            <CompanyList style={{ '--company-count': experiences.length } as React.CSSProperties}>
-              {experiences.map((experience, index) => (
-                <CompanyListItem $isActive={activeCompanyIndex === index} key={`${experience.company}-sidebar`}>
-                  <CompanyLink
-                    as={motion.button}
-                    type="button"
-                    $isActive={activeCompanyIndex === index}
-                    aria-current={activeCompanyIndex === index ? 'location' : undefined}
-                    onClick={() => scrollToCompany(index)}
-                    onMouseEnter={() => setHoveredCompanyIndex(index)}
-                    onMouseLeave={() => setHoveredCompanyIndex(null)}
-                    whileHover={{ scale: 1.035 }}
-                    whileFocus={{ scale: 1.035 }}
-                    transition={{ duration: 0.16, ease: 'easeOut' }}
-                  >
-                    <span>{experience.company}</span>
-                  </CompanyLink>
-                </CompanyListItem>
-              ))}
-            </CompanyList>
-          </CompanySidebarContent>
-        </CompanySidebar>
-      </ProjectsExperienceLayout>
+      {renderExperienceSection(t('projects.carouselTitle'))}
       <ProjectsBackgroundIcon
         as={motion.div}
         aria-hidden="true"
