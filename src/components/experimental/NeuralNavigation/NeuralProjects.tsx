@@ -13,6 +13,7 @@ import { neuralCardBackground, NeuralCardBadge, NeuralCardBadgeList, NeuralCardH
 
 type ProjectTab = 'professional' | 'personal';
 const projectTabs: ProjectTab[] = ['professional', 'personal'];
+const workInProgressProjects = new Set(['Kakebo', 'SOS - Safe Outdoor Signal', 'Bugshot']);
 
 const getNextTabIndex = (key: string, index: number, count: number): number | undefined => {
   switch (key) {
@@ -29,7 +30,10 @@ const ProjectCard = ({ project, technologyLabel }: {
   technologyLabel: string;
 }) => (
   <article>
-    <NeuralCardHeading as="h4">{project.client}</NeuralCardHeading>
+    <NeuralCardHeading as="h4">
+      {project.client}
+      {workInProgressProjects.has(project.client) && <WipBadge title="Work in Progress" aria-label="Work in Progress">WIP</WipBadge>}
+    </NeuralCardHeading>
     <ProjectDescription>{project.description}</ProjectDescription>
     <NeuralCardBadgeList aria-label={`${project.client}: ${technologyLabel}`} role="list">
       {project.technologies.map((technology) => <NeuralCardBadge key={technology}>{technology}</NeuralCardBadge>)}
@@ -66,7 +70,9 @@ const ProfessionalProjectCard = ({ project, technologyLabel }: {
           <NeuralCardHeading as="h4">{project.client}</NeuralCardHeading>
           <ProfessionalDescription
             tabIndex={flipped ? -1 : 0}
-            onPointerDown={(event) => event.stopPropagation()}
+            onPointerDown={(event) => {
+              if (event.pointerType === 'mouse') event.stopPropagation();
+            }}
           >
             {project.description}
           </ProfessionalDescription>
@@ -89,7 +95,9 @@ const ProfessionalProjectCard = ({ project, technologyLabel }: {
             aria-label={`${project.client}: ${technologyLabel}`}
             role="list"
             tabIndex={flipped ? 0 : -1}
-            onPointerDown={(event) => event.stopPropagation()}
+            onPointerDown={(event) => {
+              if (event.pointerType === 'mouse') event.stopPropagation();
+            }}
           >
             {project.technologies.map((technology) => <NeuralCardBadge key={technology}>{technology}</NeuralCardBadge>)}
           </CompactTechnologyList>
@@ -367,6 +375,19 @@ const CompanyDetails = styled.p`
   overflow-wrap: anywhere;
 `;
 
+const WipBadge = styled.abbr`
+  display: inline-block;
+  margin-left: 0.5rem;
+  padding: 0.15rem 0.35rem;
+  border: 1px solid rgba(232, 199, 125, 0.45);
+  border-radius: ${({ theme }) => theme.borderRadius.sm};
+  background: rgba(232, 199, 125, 0.08);
+  color: #e8c77d;
+  font: 600 0.625rem/1.2 ${({ theme }) => theme.fonts.mono};
+  text-decoration: none;
+  vertical-align: middle;
+`;
+
 const FlipCard = styled.article`
   flex: 1;
   min-width: 0;
@@ -438,6 +459,10 @@ const ProfessionalDescription = styled(ProjectDescription)`
   @media (max-width: ${({ theme }) => theme.breakpoints.compact}) {
     overscroll-behavior-y: auto;
   }
+
+  @media (max-width: ${({ theme }) => theme.breakpoints.mobile}) {
+    overscroll-behavior-x: auto;
+  }
 `;
 
 const CompactTechnologyList = styled(NeuralCardBadgeList)<{ $count: number }>`
@@ -460,6 +485,10 @@ const CompactTechnologyList = styled(NeuralCardBadgeList)<{ $count: number }>`
 
   @media (max-width: ${({ theme }) => theme.breakpoints.compact}) {
     overscroll-behavior-y: auto;
+  }
+
+  @media (max-width: ${({ theme }) => theme.breakpoints.mobile}) {
+    overscroll-behavior-x: auto;
   }
 `;
 
