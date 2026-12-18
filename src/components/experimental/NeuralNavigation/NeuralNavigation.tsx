@@ -1,17 +1,54 @@
-import { useEffect, useId, useRef, useState } from 'react';
+import { useEffect, useId, useMemo, useRef, useState, type ReactNode } from 'react';
 import { useReducedMotion } from 'motion/react';
-import { FiArrowLeft, FiArrowUpRight } from 'react-icons/fi';
+import type { IconType } from 'react-icons';
+import {
+  FiArrowLeft,
+  FiArrowUpRight,
+  FiAward,
+  FiBarChart2,
+  FiBox,
+  FiBriefcase,
+  FiCode,
+  FiCreditCard,
+  FiCrosshair,
+  FiEdit3,
+  FiFileText,
+  FiGlobe,
+  FiGrid,
+  FiHome,
+  FiLayers,
+  FiMail,
+  FiMapPin,
+  FiMessageSquare,
+  FiMic,
+  FiMonitor,
+  FiPieChart,
+  FiRadio,
+  FiRefreshCw,
+  FiTarget,
+  FiTool,
+  FiUsers,
+} from 'react-icons/fi';
+import { SiReact } from 'react-icons/si';
+import { Link } from 'react-router-dom';
 import { ThemeProvider } from 'styled-components';
-import profileImage from '../../../assets/img/MDR_Profile_Header.webp';
-import { darkTheme } from '../../../styles/theme';
+import profileImage from '../../../assets/img/MDR_Wireframe_Profile.webp';
+import { getLocalizedPersonalProjects, getLocalizedProfessionalExperiences } from '../../../data/cv';
+import { engineerTechnologies, frontendTechnologies } from '../../../data/technologyLogos';
+import { useTranslation } from '../../../i18n';
+import { darkTheme, type Theme } from '../../../styles/theme';
+import LogoLoop from '../../react-bits/LogoLoop';
+import { aboutIcons } from './aboutIcons';
+import { NeuralHome } from './NeuralHome';
 import { defaultNodes, type NeuralNode } from './nodes';
 import {
   BackButton,
   Connection,
-  DiagramCaption,
   Header,
   HeaderLabel,
   HeaderTitle,
+  LanguageButton,
+  LanguageControls,
   Network,
   Node,
   NodeIndex,
@@ -19,75 +56,177 @@ import {
   NodeZone,
   Panel,
   PanelContent,
+  PanelFrame,
+  PanelHeading,
   PanelIndex,
   PanelIntro,
   PanelLink,
   PanelTitle,
   Portrait,
   PortraitFrame,
+  PortraitLink,
   Prototype,
+  SelectedContentLayout,
   Stage,
   Status,
+  TechnologyTrack,
   Trace,
 } from './NeuralNavigation.styles';
 
 type Props = {
   nodes?: readonly NeuralNode[];
+  selectedId?: string | null;
+  onReturnToNetwork?: () => void;
+  theme?: Theme;
+  controls?: ReactNode;
+  application?: boolean;
+  showHome?: boolean;
 };
 
-export const NeuralNavigation = ({ nodes = defaultNodes }: Props) => {
-  const [selectedId, setSelectedId] = useState<string | null>(null);
+const projectIcons: Record<string, IconType> = {
+  Sisal: FiTarget,
+  Gimac: FiGrid,
+  Bip: FiBriefcase,
+  Accenture: FiLayers,
+  Fabrick: FiCreditCard,
+  Bugnion: FiAward,
+  Roche: FiBarChart2,
+  'Faber System': FiBox,
+  Gitto: FiFileText,
+  Enigaseluce: FiEdit3,
+  Fimelato: FiMonitor,
+  'Java Junior Developer': FiTool,
+  Kakebo: FiPieChart,
+  'SOS - Safe Outdoor Signal': FiRadio,
+  Bugshot: FiCrosshair,
+  'BioHug Podcast': FiMic,
+};
+
+const technologyLogos = [...frontendTechnologies, ...engineerTechnologies].map(({ name, Icon, documentationUrl }) => {
+  const TechnologyIcon = Icon;
+  return {
+    node: <TechnologyIcon aria-hidden="true" />,
+    title: name,
+    href: documentationUrl,
+  };
+});
+
+export const NeuralNavigation = ({
+  nodes = defaultNodes,
+  selectedId: routeSelectedId,
+  onReturnToNetwork,
+  theme = darkTheme,
+  controls,
+  application = false,
+  showHome = false,
+}: Props) => {
+  const { language, setLanguage, t } = useTranslation();
+  const reduceMotion = useReducedMotion();
+  const aboutLogos = useMemo(() => aboutIcons.map(({ key, Icon }) => ({
+    node: <Icon aria-hidden="true" />,
+    title: t(`aboutVisuals.${key}`),
+    focusable: true,
+  })), [t]);
+  const projectLogos = useMemo(() => {
+    const projects = [
+      ...getLocalizedProfessionalExperiences(language).flatMap(({ projects }) => projects),
+      ...getLocalizedPersonalProjects(language),
+    ];
+    return projects.map(({ client }) => {
+      const Icon = projectIcons[client];
+      if (!Icon) throw new Error(`Missing project icon: ${client}`);
+      return {
+        node: <Icon aria-hidden="true" />,
+        title: client,
+        focusable: true,
+      };
+    });
+  }, [language]);
+  const contactLogos = useMemo(() => [
+    { Icon: FiMail, title: t('contact.emailLabel') },
+    { Icon: FiMessageSquare, title: t('contact.messageLabel') },
+    { Icon: FiMapPin, title: t('contact.basedInValue') },
+    { Icon: FiHome, title: t('contact.remoteWork') },
+    { Icon: FiRefreshCw, title: t('contact.hybridWork') },
+    { Icon: FiBriefcase, title: t('contact.onSiteWork') },
+    { Icon: FiGlobe, title: t('contact.languagesValue') },
+    { Icon: FiCode, title: t('contact.focusValue') },
+    { Icon: SiReact, title: 'React' },
+    { Icon: FiUsers, title: t('contact.cardTitle') },
+  ].map(({ Icon, title }) => ({
+    node: <Icon aria-hidden="true" />,
+    title,
+    focusable: true,
+  })), [t]);
+  const [localSelectedId, setSelectedId] = useState<string | null>(null);
+  const selectedId = routeSelectedId === undefined ? localSelectedId : routeSelectedId;
   const [hoveredId, setHoveredId] = useState<string | null>(null);
   const [focusedId, setFocusedId] = useState<string | null>(null);
+  const [homeActiveId, setHomeActiveId] = useState<string | null>(null);
   const panelId = useId();
   const panelTitleRef = useRef<HTMLHeadingElement>(null);
-  const nodeRefs = useRef(new Map<string, HTMLButtonElement>());
+  const panelRef = useRef<HTMLElement>(null);
+  const nodeRefs = useRef(new Map<string, HTMLElement>());
   const returnFocusRef = useRef<string | null>(null);
-  const reduceMotion = useReducedMotion();
 
-  const interactionId = hoveredId ?? focusedId;
+  const expandedId = focusedId ?? selectedId;
   const positionedNodes = nodes.map((node, index) => {
     const fraction = (index + 1) / (nodes.length + 1);
-    const baseX = 39 + 5 * Math.sin(Math.PI * fraction);
-    const shift = interactionId ? (interactionId === node.id ? 4 : -1.25) : 0;
-    return { ...node, index, baseX, shift, x: baseX + shift, y: fraction * 100 };
+    const baseX = 19.5 + 3 * Math.sin(Math.PI * fraction);
+    const shift = expandedId === node.id ? 3 : 0;
+    const translatedLabel = node.labelKey ? t(node.labelKey) : '';
+    const label = node.labelKey ? translatedLabel.charAt(0).toUpperCase() + translatedLabel.slice(1) : node.label;
+    return { ...node, label, index, baseX, shift, x: baseX + shift, y: fraction * 100 };
   });
   const selected = positionedNodes.find((node) => node.id === selectedId);
-  const activeId = hoveredId ?? focusedId ?? selected?.id;
+  const railLogos = selected?.id === 'about' ? aboutLogos
+    : selected?.id === 'projects' ? projectLogos
+    : selected?.id === 'skills' ? technologyLogos
+      : selected?.id === 'contact' ? contactLogos : null;
+  const activeId = hoveredId ?? focusedId ?? (showHome && !selected ? homeActiveId : null) ?? selected?.id;
 
   useEffect(() => {
+    setHomeActiveId(null);
+    if (panelRef.current) panelRef.current.scrollTop = 0;
     if (returnFocusRef.current !== null) {
       nodeRefs.current.get(returnFocusRef.current)?.focus();
       returnFocusRef.current = null;
-    } else if (selected && window.matchMedia(`(max-width: ${darkTheme.breakpoints.mobile})`).matches) {
+    } else if (selected && window.matchMedia(`(max-width: ${theme.breakpoints.mobile})`).matches) {
       panelTitleRef.current?.focus();
     }
-  }, [selectedId, selected?.id]);
+  }, [selectedId, selected?.id, showHome, theme.breakpoints.mobile]);
 
   const showNetwork = () => {
     returnFocusRef.current = selectedId;
     setHoveredId(null);
-    setSelectedId(null);
+    if (onReturnToNetwork) onReturnToNetwork();
+    else setSelectedId(null);
   };
 
   return (
-    <ThemeProvider theme={darkTheme}>
-      <Prototype>
-        <Header>
+    <ThemeProvider theme={theme}>
+      <Prototype $application={application}>
+        <Header $application={application}>
           <div>
-            <HeaderLabel>Interactive portfolio / concept 01</HeaderLabel>
-            <HeaderTitle>Neural navigation<span>.</span></HeaderTitle>
+            <HeaderLabel $application={application}>{application ? 'Senior Frontend Engineer' : 'Interactive portfolio / concept 01'}</HeaderLabel>
+            <HeaderTitle>
+              {application ? (
+                <Link to="/">
+                  Matteo De Rinaldis{!showHome && <FiArrowUpRight aria-hidden="true" />}
+                </Link>
+              ) : <>Neural navigation<span>.</span></>}
+            </HeaderTitle>
           </div>
-          <Status><span /> System online</Status>
+          {controls ?? <Status><span /> System online</Status>}
         </Header>
 
-        <Stage $nodeCount={nodes.length} $showContent={Boolean(selected)}>
-          <Network $showContent={Boolean(selected)} aria-label="Explore portfolio sections">
+        <Stage $nodeCount={nodes.length} $showContent={Boolean(selected)} $application={application} $showHome={showHome}>
+          <Network as="nav" $showContent={Boolean(selected)} $showHome={showHome} aria-label={language === 'it' ? 'Sezioni del portfolio' : 'Explore portfolio sections'}>
             <Trace viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
               {positionedNodes.map((node) => (
                 <Connection
                   key={node.id}
-                  x1={12}
+                  x1={0}
                   y1={50}
                   y2={node.y}
                   initial={false}
@@ -99,80 +238,159 @@ export const NeuralNavigation = ({ nodes = defaultNodes }: Props) => {
               ))}
             </Trace>
 
-            <PortraitFrame>
-              <Portrait src={profileImage} alt="Portrait of Matteo De Rinaldis" />
+            <PortraitFrame $application={application}>
+              {application ? (
+                <PortraitLink to="/" aria-label={language === 'it' ? 'Vai alla home' : 'Go to home'}>
+                  <Portrait src={profileImage} alt="Portrait of Matteo De Rinaldis" />
+                </PortraitLink>
+              ) : (
+                <Portrait src={profileImage} alt="Portrait of Matteo De Rinaldis" />
+              )}
             </PortraitFrame>
 
-            {positionedNodes.map((node) => (
-              <NodeZone
-                key={node.id}
-                style={{ left: `${node.baseX - 1.25}%`, top: `${node.y}%` }}
-                onPointerEnter={(event) => {
-                  if (event.pointerType !== 'touch' && window.matchMedia('(hover: hover)').matches) {
-                    setHoveredId(node.id);
-                  }
-                }}
-                onPointerLeave={(event) => {
-                  if (event.pointerType !== 'touch') {
-                    setHoveredId((current) => current === node.id ? null : current);
-                  }
-                }}
-                onPointerDown={(event) => {
-                  if (event.pointerType === 'touch') setHoveredId(null);
-                }}
-              >
-                <Node
-                  ref={(element) => {
-                    if (element) nodeRefs.current.set(node.id, element);
-                    else nodeRefs.current.delete(node.id);
-                  }}
-                  type="button"
-                  style={{ left: `${node.shift + 1.25}cqw` }}
-                  $active={activeId === node.id}
-                  aria-pressed={selected?.id === node.id}
-                  aria-controls={panelId}
-                  onClick={() => setSelectedId(node.id)}
-                  onFocus={(event) => {
-                    if (event.currentTarget.matches(':focus-visible')) {
-                      setHoveredId(null);
-                      setFocusedId(node.id);
-                    }
-                  }}
-                  onBlur={() => setFocusedId(null)}
-                >
+            {positionedNodes.map((node) => {
+              const label = (
+                <>
                   <NodeIndex>{String(node.index + 1).padStart(2, '0')} /</NodeIndex>
-                  <NodeLabel $active={activeId === node.id} $dimmed={Boolean(interactionId) && activeId !== node.id}>
+                  <NodeLabel
+                    $active={activeId === node.id}
+                    onPointerEnter={(event) => {
+                      if (event.pointerType !== 'touch' && window.matchMedia('(hover: hover)').matches) {
+                        setHoveredId(node.id);
+                      }
+                    }}
+                    onPointerLeave={(event) => {
+                      if (event.pointerType !== 'touch') {
+                        setHoveredId((current) => current === node.id ? null : current);
+                      }
+                    }}
+                  >
                     <span>{node.label}</span>
                     <FiArrowUpRight aria-hidden="true" />
                   </NodeLabel>
-                </Node>
+                </>
+              );
+              const common = {
+                ref: (element: HTMLElement | null) => {
+                  if (element) nodeRefs.current.set(node.id, element);
+                  else nodeRefs.current.delete(node.id);
+                },
+                style: { left: `${node.shift + 1.25}cqw` },
+                $active: activeId === node.id,
+                'aria-controls': selected ? panelId : undefined,
+                onFocus: (event: React.FocusEvent<HTMLElement>) => {
+                  if (event.currentTarget.matches(':focus-visible')) {
+                    setHoveredId(null);
+                    setFocusedId(node.id);
+                  }
+                },
+                onBlur: () => setFocusedId(null),
+                onPointerDown: (event: React.PointerEvent<HTMLElement>) => {
+                  if (event.pointerType === 'touch') setHoveredId(null);
+                },
+              };
+              return (
+              <NodeZone
+                key={node.id}
+                style={{ left: `${node.baseX - 1.25}%`, top: `${node.y}%` }}
+              >
+                {application && node.route ? (
+                  <Node
+                    {...common}
+                    as={Link}
+                    to={node.route}
+                    aria-current={selected?.id === node.id ? 'page' : undefined}
+                    onKeyDown={(event) => {
+                      if (event.key === ' ') {
+                        event.preventDefault();
+                        event.currentTarget.click();
+                      }
+                    }}
+                  >
+                    {label}
+                  </Node>
+                ) : (
+                  <Node {...common} type="button" aria-pressed={selected?.id === node.id} onClick={() => setSelectedId(node.id)}>
+                    {label}
+                  </Node>
+                )}
               </NodeZone>
-            ))}
-            <DiagramCaption aria-hidden="true">
-              <span>MD / PORTFOLIO</span>
-              <span>SELECT A NODE TO EXPLORE</span>
-            </DiagramCaption>
+            );})}
           </Network>
 
-          <Panel id={panelId} hidden={!selected} aria-live="polite">
-            {selected && (
-              <>
-                <BackButton type="button" onClick={showNetwork}>
-                  <FiArrowLeft aria-hidden="true" /> Back to network
-                </BackButton>
-                <PanelContent key={selected.id}>
-                  <PanelIndex>{String(selected.index + 1).padStart(2, '0')} / {selected.label}</PanelIndex>
-                  <PanelTitle ref={panelTitleRef} tabIndex={-1}>{selected.description}</PanelTitle>
-                  <PanelIntro>{selected.content}</PanelIntro>
-                  {selected.route && (
-                    <PanelLink href={selected.route}>
-                      Explore {selected.label} <FiArrowUpRight aria-hidden="true" />
-                    </PanelLink>
-                  )}
-                </PanelContent>
-              </>
-            )}
-          </Panel>
+          {showHome && !selected && (
+            <SelectedContentLayout>
+              <TechnologyTrack aria-hidden="true" />
+              <PanelFrame $home>
+                <Panel as="div" $application={application} $home>
+                  <NeuralHome onActiveSectionChange={setHomeActiveId} />
+                </Panel>
+              </PanelFrame>
+            </SelectedContentLayout>
+          )}
+
+          {selected && (
+            <SelectedContentLayout>
+              <TechnologyTrack>
+                {railLogos && (
+                  <LogoLoop
+                    logos={railLogos}
+                    direction="up"
+                    layout="line"
+                    labels="hover"
+                    muted={0.5}
+                    logoHeight={32}
+                    width="3rem"
+                    gap={28}
+                    speed={50}
+                    fadeOut
+                    className={selected.id === 'about' || selected.id === 'projects' || selected.id === 'contact' ? 'logoloop--details' : undefined}
+                    ariaLabel={selected.id === 'about'
+                      ? t('aboutVisuals.label')
+                      : selected.id === 'projects' ? t('projects.projectRail')
+                      : selected.id === 'contact' ? t('navigation.contact')
+                        : language === 'it' ? 'Tecnologie' : 'Technologies'}
+                  />
+                )}
+              </TechnologyTrack>
+
+              <PanelFrame>
+                <Panel
+                  ref={panelRef}
+                  $application={application}
+                  id={panelId}
+                  aria-live={selected.wideContent ? 'off' : 'polite'}
+                  aria-label={selected.wideContent ? selected.label : undefined}
+                  tabIndex={selected.wideContent ? 0 : -1}
+                >
+                  <BackButton type="button" onClick={showNetwork}>
+                    <FiArrowLeft aria-hidden="true" /> {language === 'it' ? 'Torna alla rete' : 'Back to network'}
+                  </BackButton>
+                  <PanelContent key={selected.id}>
+                    <PanelHeading>
+                      <PanelIndex>{String(selected.index + 1).padStart(2, '0')} / {selected.label}</PanelIndex>
+                      <PanelTitle ref={panelTitleRef} tabIndex={-1}>
+                        {selected.descriptionKey ? t(selected.descriptionKey) : selected.description}
+                      </PanelTitle>
+                    </PanelHeading>
+                    {selected.wideContent && !application && (
+                      <LanguageControls role="group" aria-label="Language / Lingua">
+                        <span aria-hidden="true">LANG /</span>
+                        <LanguageButton type="button" lang="en" aria-pressed={language === 'en'} onClick={() => setLanguage('en')}>EN</LanguageButton>
+                        <LanguageButton type="button" lang="it" aria-pressed={language === 'it'} onClick={() => setLanguage('it')}>IT</LanguageButton>
+                      </LanguageControls>
+                    )}
+                    <PanelIntro $wide={Boolean(selected.wideContent)}>{selected.content}</PanelIntro>
+                    {selected.route && !application && (
+                      <PanelLink href={selected.route}>
+                        Explore {selected.label} <FiArrowUpRight aria-hidden="true" />
+                      </PanelLink>
+                    )}
+                  </PanelContent>
+                </Panel>
+              </PanelFrame>
+            </SelectedContentLayout>
+          )}
         </Stage>
       </Prototype>
     </ThemeProvider>

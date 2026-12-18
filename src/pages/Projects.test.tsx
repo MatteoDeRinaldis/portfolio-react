@@ -57,8 +57,8 @@ test.each(['en', 'it'] as const)('personal badges match the skills catalog in %s
 
   expect(projects.map(({ client, technologies }) => [client, technologies])).toEqual([
     ['Kakebo', ['React Native', 'Expo', 'TypeScript']],
-    ['SOS — Safe Outdoor Signal', ['React Native', 'Expo', 'TypeScript']],
-    ['BUGSHOT', ['React Native', 'Expo', 'TypeScript']],
+    ['SOS - Safe Outdoor Signal', ['React Native', 'Expo', 'TypeScript']],
+    ['Bugshot', ['React Native', 'Expo', 'TypeScript']],
     ['BioHug Podcast', ['React', 'JavaScript', 'Supabase']],
   ]);
   projects.flatMap((project) => project.technologies).forEach((technology) => {

@@ -8,6 +8,7 @@ import Carousel from '../react-bits/Carousel';
 import packageJson from '../../../package.json';
 import { useTranslation } from '../../i18n';
 import { EXTERNAL_LINKS } from '../../constants/externalLinks';
+import { downloadCv } from '../../utils/downloadCv';
 import {
   CvLink,
   FooterContent,
@@ -167,27 +168,9 @@ export const Footer: FC<FooterProps> = ({ isHomeEngineerHovered, isHomeRoleHover
     });
   };
 
-  const downloadCv = async () => {
+  const handleDownloadCv = async () => {
     try {
-      const response = await fetch(EXTERNAL_LINKS.cv);
-
-      if (!response.ok) {
-        throw new Error('Failed to download CV');
-      }
-
-      const blob = await response.blob();
-      const url = URL.createObjectURL(blob);
-
-      const link = document.createElement('a');
-
-      link.href = url;
-      link.download = 'Matteo_De_Rinaldis_Senior_Frontend_Engineer_CV.pdf';
-
-      document.body.appendChild(link);
-      link.click();
-      link.remove();
-
-      URL.revokeObjectURL(url);
+      await downloadCv();
     } catch (error) {
       console.error('CV download failed:', error);
     }
@@ -207,7 +190,10 @@ export const Footer: FC<FooterProps> = ({ isHomeEngineerHovered, isHomeRoleHover
         <FooterContent>
           <FooterLegal>
             <FooterText>
-              &copy; 2026 Matteo De Rinaldis · {t('common.allRightsReserved')} · v{packageJson.version}
+              &copy; 2026 Matteo De Rinaldis · {t('common.allRightsReserved')}
+              <FooterSeparator aria-hidden="true">|</FooterSeparator>
+              <PrivacyLink as={Link} to="/privacy-policy">{t('common.privacyPolicy')}</PrivacyLink>
+              {' · '}v{packageJson.version}
               <FooterSeparator aria-hidden="true" $hideOnDesktop={hideTechnicalOverviewOnDesktop}>·</FooterSeparator>
               <TechnicalOverviewLink
                 $hideOnDesktop={hideTechnicalOverviewOnDesktop}
@@ -220,7 +206,6 @@ export const Footer: FC<FooterProps> = ({ isHomeEngineerHovered, isHomeRoleHover
                 <FiHelpCircle aria-hidden="true" />
               </TechnicalOverviewLink>
             </FooterText>
-            <PrivacyLink as={Link} to="/privacy-policy">{t('common.privacyPolicy')}</PrivacyLink>
           </FooterLegal>
           <SocialLinks $isHomeIdle={pathname === '/' && !isHomeRoleHovered}>
             <SocialLink $isHomeEngineerHovered={isHomeEngineerHovered} href="https://github.com/MatteoDeRinaldis" target="_blank" rel="noopener noreferrer">GitHub</SocialLink>
@@ -262,7 +247,7 @@ export const Footer: FC<FooterProps> = ({ isHomeEngineerHovered, isHomeRoleHover
                   <PdfDownloadButton
                     as="button"
                     type="button"
-                    onClick={downloadCv}
+                    onClick={handleDownloadCv}
                     aria-label={t('common.downloadCv')}
                   >
                     <FiDownload aria-hidden="true" />

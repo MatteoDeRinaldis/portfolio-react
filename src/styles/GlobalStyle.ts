@@ -1,7 +1,7 @@
 import { createGlobalStyle } from 'styled-components';
 import soraFont from '../assets/fonts/Sora.ttf';
 
-export const GlobalStyle = createGlobalStyle`
+export const GlobalStyle = createGlobalStyle<{ $fullViewport?: boolean }>`
   @font-face {
     font-family: 'Sora';
     src: url(${soraFont}) format('truetype');
@@ -23,7 +23,7 @@ export const GlobalStyle = createGlobalStyle`
 
   html {
     font-size: 16px;
-    scrollbar-gutter: stable;
+    scrollbar-gutter: ${({ $fullViewport }) => $fullViewport ? 'auto' : 'stable'};
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
     text-rendering: optimizeLegibility;
@@ -108,7 +108,7 @@ export const GlobalStyle = createGlobalStyle`
   }
 
   li {
-    margin-bottom: ${({ theme }) => theme.spacing[2]};
+    margin-bottom: 0.25rem;
   }
 
   code {

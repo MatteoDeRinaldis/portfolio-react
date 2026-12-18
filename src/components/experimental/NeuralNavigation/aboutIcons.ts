@@ -1,0 +1,40 @@
+import type { IconType } from 'react-icons';
+import {
+  FiBookOpen,
+  FiBox,
+  FiCheckCircle,
+  FiCompass,
+  FiFlag,
+  FiGitMerge,
+  FiGitPullRequest,
+  FiLayers,
+  FiLink,
+  FiMessageCircle,
+  FiMonitor,
+  FiSearch,
+  FiTool,
+  FiUploadCloud,
+  FiUserCheck,
+  FiUsers,
+} from 'react-icons/fi';
+import { SiReact } from 'react-icons/si';
+
+export const aboutIcons: { key: string; Icon: IconType }[] = [
+  { key: 'react', Icon: SiReact },
+  { key: 'modernization', Icon: FiTool },
+  { key: 'interfaces', Icon: FiMonitor },
+  { key: 'apis', Icon: FiLink },
+  { key: 'components', Icon: FiBox },
+  { key: 'architecture', Icon: FiLayers },
+  { key: 'testing', Icon: FiCheckCircle },
+  { key: 'releases', Icon: FiUploadCloud },
+  { key: 'teamwork', Icon: FiUsers },
+  { key: 'communication', Icon: FiMessageCircle },
+  { key: 'autonomy', Icon: FiCompass },
+  { key: 'ownership', Icon: FiFlag },
+  { key: 'investigation', Icon: FiSearch },
+  { key: 'decisions', Icon: FiGitMerge },
+  { key: 'reviews', Icon: FiGitPullRequest },
+  { key: 'mentoring', Icon: FiUserCheck },
+  { key: 'learning', Icon: FiBookOpen },
+];

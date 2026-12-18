@@ -1,36 +1,57 @@
-import type { ReactNode } from 'react';
+import { createElement, type ReactNode } from 'react';
+import { NeuralAbout, NeuralContact, NeuralSkills } from './NeuralContent';
+import { NeuralProjects } from './NeuralProjects';
 
 export type NeuralNode = {
   id: string;
   label: string;
-  description: string;
+  labelKey?: string;
+  description: ReactNode;
+  descriptionKey?: string;
   content: ReactNode;
   route?: string;
+  wideContent?: boolean;
 };
 
 export const defaultNodes: readonly NeuralNode[] = [
   {
     id: 'about',
     label: 'About',
-    description: 'The person behind the code.',
-    content: 'Frontend engineer, film enthusiast and curious problem solver. I care about building things that make sense and last.',
+    labelKey: 'navigation.about',
+    description: 'About',
+    descriptionKey: 'pages.aboutTitle',
+    content: createElement(NeuralAbout),
+    route: '/about',
+    wideContent: true,
   },
   {
     id: 'projects',
     label: 'Projects',
-    description: 'Ideas, built for the real world.',
-    content: 'A selection of professional work and personal experiments, from established platforms to new products.',
+    labelKey: 'navigation.projects',
+    description: 'Projects',
+    descriptionKey: 'projects.title',
+    content: createElement(NeuralProjects),
+    route: '/projects',
+    wideContent: true,
   },
   {
     id: 'skills',
     label: 'Skills',
-    description: 'Tools with a purpose.',
-    content: 'React, TypeScript and a thoughtful approach to architecture, interfaces, testing and collaboration.',
+    labelKey: 'navigation.skills',
+    description: 'Skills',
+    descriptionKey: 'skills.title',
+    content: createElement(NeuralSkills),
+    route: '/skills',
+    wideContent: true,
   },
   {
     id: 'contact',
     label: 'Contact',
-    description: "Let's make a connection.",
-    content: 'Have an idea, an opportunity or a question? Start a conversation and see where it leads.',
+    labelKey: 'navigation.contact',
+    description: 'Contact',
+    descriptionKey: 'pages.contactTitle',
+    content: createElement(NeuralContact),
+    route: '/contact',
+    wideContent: true,
   },
 ];

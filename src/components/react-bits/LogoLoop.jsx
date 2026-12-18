@@ -932,7 +932,7 @@ export const LogoLoop = memo(
       intro,
       scaleOnHover,
       labels,
-      links: logos.some(item => item.href)
+      links: logos.some(item => item.href || item.focusable)
     };
 
     useIsomorphicLayoutEffect(() => {
@@ -1029,7 +1029,14 @@ export const LogoLoop = memo(
                         {inner}
                       </a>
                     ) : (
-                      <div className="logoloop__content">{inner}</div>
+                      <div
+                        className="logoloop__content"
+                        role={item.focusable ? 'img' : undefined}
+                        aria-label={item.focusable ? name : undefined}
+                        tabIndex={item.focusable && isPrimary ? 0 : undefined}
+                      >
+                        {inner}
+                      </div>
                     )}
                     {labels === 'hover' && item.title && (
                       <span className="logoloop__tip" aria-hidden="true">
