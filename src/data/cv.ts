@@ -95,8 +95,6 @@ const skillCategoriesByLanguage: Record<Language, SkillCategory[]> = {
   it: localizeSkillCategories('it'),
 };
 
-export const isTechnologyOrTool = (skill: string) => !practices.includes(skill);
-
 const professionalExperiencesByLanguage: Record<Language, ProfessionalExperience[]> = {
   it: [
     {
@@ -407,9 +405,6 @@ const personalProjectsByLanguage: Record<Language, PersonalProject[]> = {
     technologies: personalProjectTechnologies[client],
   })),
 };
-
-export const skillCategories = skillCategoriesByLanguage.it;
-export const professionalExperiences = professionalExperiencesByLanguage.it;
 
 export const getLocalizedSkillCategories = (language: Language) => skillCategoriesByLanguage[language];
 export const getLocalizedProfessionalExperiences = (language: Language) => professionalExperiencesByLanguage[language];

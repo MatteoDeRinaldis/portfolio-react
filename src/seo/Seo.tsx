@@ -1,9 +1,10 @@
-import { FC, useEffect } from 'react';
+import { FC, useLayoutEffect } from 'react';
 import { useLocation } from 'react-router-dom';
 import {
   NOT_FOUND_SEO,
   ROUTE_SEO,
   SITE_NAME,
+  SITE_TITLE,
   SOCIAL_IMAGE,
   SOCIAL_IMAGE_ALT,
   SOCIAL_IMAGE_HEIGHT,
@@ -34,18 +35,25 @@ const upsertCanonical = (href: string) => {
   element.setAttribute('href', href);
 };
 
+const removeCanonical = () => {
+  document.head.querySelector('link[rel="canonical"]')?.remove();
+};
+
 export const Seo: FC = () => {
   const { pathname } = useLocation();
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     const path = normalizePath(pathname);
     const isKnownRoute = Object.prototype.hasOwnProperty.call(ROUTE_SEO, path);
-    const { title, description } = isKnownRoute ? ROUTE_SEO[path] : NOT_FOUND_SEO;
+    const { title: documentTitle, description: documentDescription, socialDescription } = isKnownRoute ? ROUTE_SEO[path] : NOT_FOUND_SEO;
+    const title = SITE_TITLE;
+    const description = socialDescription ?? documentDescription;
     const url = getCanonicalUrl(isKnownRoute ? path : '/');
 
-    document.title = title;
-    upsertCanonical(url);
-    upsertMeta('name', 'description', description);
+    document.title = documentTitle;
+    if (isKnownRoute) upsertCanonical(url);
+    else removeCanonical();
+    upsertMeta('name', 'description', documentDescription);
     upsertMeta('name', 'robots', isKnownRoute ? 'index, follow' : 'noindex, follow');
 
     upsertMeta('property', 'og:type', path === '/' ? 'profile' : 'website');

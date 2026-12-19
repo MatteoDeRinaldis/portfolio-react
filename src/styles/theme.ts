@@ -11,6 +11,13 @@ type Colors = {
   error: string;
 };
 
+export const neuralColors = {
+  darkBackground: '#171a1b',
+  darkSurface: '#0c1112',
+  darkAccent: '#9bdad7',
+  lightAccent: '#17605f',
+} as const;
+
 type FontConfig = {
   primary: string;
   mono: string;

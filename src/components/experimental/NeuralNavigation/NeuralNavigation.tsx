@@ -1,4 +1,4 @@
-import { useEffect, useId, useMemo, useRef, useState, type ReactNode } from 'react';
+import { Component, Suspense, useEffect, useId, useMemo, useRef, useState, type ReactNode } from 'react';
 import { useReducedMotion } from 'motion/react';
 import type { IconType } from 'react-icons';
 import {
@@ -87,6 +87,22 @@ type Props = {
   showHome?: boolean;
 };
 
+class NeuralSectionErrorBoundary extends Component<{ children: ReactNode; fallback: ReactNode }, { failed: boolean }> {
+  state = { failed: false };
+
+  static getDerivedStateFromError() {
+    return { failed: true };
+  }
+
+  componentDidCatch(error: Error) {
+    console.error('Neural section failed to load:', error);
+  }
+
+  render() {
+    return this.state.failed ? this.props.fallback : this.props.children;
+  }
+}
+
 const mobileNetworkScale = 2.7;
 const tabletNetworkScale = 3.35;
 
@@ -133,6 +149,7 @@ export const NeuralNavigation = ({
     node: <Icon aria-hidden="true" />,
     title: t(`aboutVisuals.${key}`),
     focusable: true,
+    tabIndex: -1,
   })), [t]);
   const projectLogos = useMemo(() => {
     const projects = [
@@ -146,6 +163,7 @@ export const NeuralNavigation = ({
         node: <Icon aria-hidden="true" />,
         title: client,
         focusable: true,
+        tabIndex: -1,
       };
     });
   }, [language]);
@@ -164,6 +182,7 @@ export const NeuralNavigation = ({
     node: <Icon aria-hidden="true" />,
     title,
     focusable: true,
+    tabIndex: -1,
   })), [t]);
   const [localSelectedId, setSelectedId] = useState<string | null>(null);
   const selectedId = routeSelectedId === undefined ? localSelectedId : routeSelectedId;
@@ -179,6 +198,8 @@ export const NeuralNavigation = ({
   const panelRef = useRef<HTMLElement>(null);
   const nodeRefs = useRef(new Map<string, HTMLElement>());
   const returnFocusRef = useRef<string | null>(null);
+  const previousSelectedId = useRef(selectedId);
+  const homeFocusTargetRef = useRef<HTMLDivElement>(null);
 
   const expandedId = isCompact ? null : focusedId ?? selectedId;
   const positionedNodes = nodes.map((node, index) => {
@@ -217,12 +238,14 @@ export const NeuralNavigation = ({
   }, [isCompact, showHome, selectedId]);
 
   useEffect(() => {
+    const selectionChanged = previousSelectedId.current !== selectedId;
+    previousSelectedId.current = selectedId;
     setHomeActiveId(null);
     if (panelRef.current) panelRef.current.scrollTop = 0;
     if (returnFocusRef.current !== null) {
       nodeRefs.current.get(returnFocusRef.current)?.focus();
       returnFocusRef.current = null;
-    } else if (selected && window.matchMedia(compactQuery).matches) {
+    } else if (selectionChanged && selected) {
       panelTitleRef.current?.focus();
     }
   }, [selectedId, selected?.id, showHome, compactQuery]);
@@ -337,6 +360,9 @@ export const NeuralNavigation = ({
                     as={Link}
                     to={node.route}
                     aria-current={selected?.id === node.id ? 'page' : undefined}
+                    onClick={() => {
+                      if (selected?.id === node.id) panelTitleRef.current?.focus();
+                    }}
                     onKeyDown={(event) => {
                       if (event.key === ' ') {
                         event.preventDefault();
@@ -347,7 +373,15 @@ export const NeuralNavigation = ({
                     {label}
                   </Node>
                 ) : (
-                  <Node {...common} type="button" aria-pressed={selected?.id === node.id} onClick={() => setSelectedId(node.id)}>
+                  <Node
+                    {...common}
+                    type="button"
+                    aria-pressed={selected?.id === node.id}
+                    onClick={() => {
+                      if (selected?.id === node.id) panelTitleRef.current?.focus();
+                      else setSelectedId(node.id);
+                    }}
+                  >
                     {label}
                   </Node>
                 )}
@@ -359,10 +393,13 @@ export const NeuralNavigation = ({
             <HomeScrollCue
               type="button"
               aria-label={t('identity.scrollDown')}
-              onClick={() => window.scrollBy({
-                top: window.innerHeight * 0.7,
-                behavior: reduceMotion ? 'auto' : 'smooth',
-              })}
+              onClick={(event) => {
+                if (event.detail === 0) homeFocusTargetRef.current?.focus({ preventScroll: true });
+                window.scrollBy({
+                  top: window.innerHeight * 0.7,
+                  behavior: reduceMotion ? 'auto' : 'smooth',
+                });
+              }}
             >
               <FiArrowDown aria-hidden="true" />
             </HomeScrollCue>
@@ -373,7 +410,7 @@ export const NeuralNavigation = ({
               <TechnologyTrack aria-hidden="true" />
               <PanelFrame $home>
                 <Panel as="div" $application={application} $home>
-                  <NeuralHome onActiveSectionChange={setHomeActiveId} />
+                  <NeuralHome onActiveSectionChange={setHomeActiveId} focusTargetRef={homeFocusTargetRef} />
                 </Panel>
               </PanelFrame>
             </SelectedContentLayout>
@@ -430,7 +467,24 @@ export const NeuralNavigation = ({
                         <LanguageButton type="button" lang="it" aria-pressed={language === 'it'} onClick={() => setLanguage('it')}>IT</LanguageButton>
                       </LanguageControls>
                     )}
-                    <PanelIntro $wide={Boolean(selected.wideContent)}>{selected.content}</PanelIntro>
+                    <PanelIntro $wide={Boolean(selected.wideContent)}>
+                      <NeuralSectionErrorBoundary fallback={(
+                        <div role="alert" style={{ minHeight: '18rem' }}>
+                          <p>{language === 'it' ? 'Impossibile caricare questa sezione.' : 'Unable to load this section.'}</p>
+                          <PanelLink as="button" type="button" onClick={() => window.location.reload()}>
+                            {language === 'it' ? 'Ricarica' : 'Reload'}
+                          </PanelLink>
+                        </div>
+                      )}>
+                        <Suspense fallback={(
+                          <div role="status" style={{ minHeight: '18rem' }}>
+                            {language === 'it' ? 'Caricamento…' : 'Loading…'}
+                          </div>
+                        )}>
+                          {selected.content}
+                        </Suspense>
+                      </NeuralSectionErrorBoundary>
+                    </PanelIntro>
                     {selected.route && !application && (
                       <PanelLink href={selected.route}>
                         Explore {selected.label} <FiArrowUpRight aria-hidden="true" />

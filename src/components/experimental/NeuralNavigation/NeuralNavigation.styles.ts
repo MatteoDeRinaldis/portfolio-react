@@ -1,13 +1,14 @@
 import { motion } from 'motion/react';
 import { Link } from 'react-router-dom';
 import styled, { css, keyframes } from 'styled-components';
+import { neuralColors } from '../../../styles/theme';
 
 export const neuralContentPaddingRight = '4.5rem';
 
 export const Prototype = styled.section<{ $application?: boolean }>`
-  --neural-accent: ${({ theme }) => theme.mode === 'dark' ? '#9bdad7' : '#17605f'};
+  --neural-accent: ${({ theme }) => theme.mode === 'dark' ? neuralColors.darkAccent : neuralColors.lightAccent};
   --neural-line: ${({ theme }) => theme.mode === 'dark' ? 'rgba(155, 218, 215, 0.24)' : 'rgba(23, 96, 95, 0.4)'};
-  --neural-background: ${({ theme }) => theme.mode === 'dark' ? '#171a1b' : theme.colors.background};
+  --neural-background: ${({ theme }) => theme.mode === 'dark' ? neuralColors.darkBackground : theme.colors.background};
   --neural-footer-height: ${({ $application }) => $application ? 'var(--footer-height, 5rem)' : '0px'};
   --neural-content-start: calc(25.35% + 180px + 3rem + 90px);
   --neural-content-padding-right: ${neuralContentPaddingRight};
@@ -255,7 +256,7 @@ export const PortraitFrame = styled.div<{ $application?: boolean; $home?: boolea
   padding: 0.6rem;
   border: 1px solid rgba(155, 218, 215, 0.35);
   border-radius: 50%;
-  background: ${({ theme }) => theme.mode === 'dark' ? '#0c1112' : theme.colors.background};
+  background: ${({ theme }) => theme.mode === 'dark' ? neuralColors.darkSurface : theme.colors.background};
   transform: translate(-30%, -50%);
 
   &::after {
@@ -632,7 +633,7 @@ export const PanelTitle = styled.h2`
   &:focus { outline: none; }
 `;
 
-export const neuralCardBackground = '#0c1112';
+export const neuralCardBackground = neuralColors.darkSurface;
 
 export const NeuralSectionHeading = styled.h3`
   margin: 0 0 0.75rem;

@@ -1,7 +1,6 @@
 import React, { ElementType, FC } from 'react';
 import styled from 'styled-components';
 import {
-  FiBriefcase,
   FiCheckCircle,
   FiCompass,
   FiDatabase,
@@ -13,9 +12,8 @@ import {
   FiSmartphone,
   FiTool,
 } from 'react-icons/fi';
-import type { ProfessionalExperience, SkillCategory, SkillIcon } from '../../data/cv';
+import type { SkillCategory, SkillIcon } from '../../data/cv';
 
-const BriefcaseIcon = FiBriefcase as any;
 const skillIcons: Record<SkillIcon, ElementType> = {
   frontend: FiMonitor,
   mobile: FiSmartphone,
@@ -48,44 +46,6 @@ export const SkillCard: FC<{ skill: SkillCategory; isHighlighted?: boolean }> = 
     </SkillCardWrapper>
   );
 };
-
-export const ExperienceCard: FC<{ experience: ProfessionalExperience }> = ({ experience }) => (
-  <ExperienceCardWrapper>
-    <ExperienceHeader>
-      <CardIcon>
-        <BriefcaseIcon aria-hidden="true" />
-      </CardIcon>
-      <div>
-        <CardTitle>{experience.company}</CardTitle>
-        <ExperienceMeta>
-          {experience.location} | {experience.period}
-        </ExperienceMeta>
-      </div>
-    </ExperienceHeader>
-    <ProjectList>
-      {experience.projects.map((project) => (
-        <ProjectItem key={`${experience.company}-${project.client}`}>
-          <ProjectTitle>{project.client}</ProjectTitle>
-          <ProjectDescription>{project.description}</ProjectDescription>
-          <TagList>
-            {project.technologies.map((technology) => (
-              <Tag key={`${project.client}-${technology}`}>{technology}</Tag>
-            ))}
-          </TagList>
-        </ProjectItem>
-      ))}
-    </ProjectList>
-  </ExperienceCardWrapper>
-);
-
-const Card = styled.article`
-  min-height: 22rem;
-  padding: ${({ theme }) => theme.spacing[6]};
-  background-color: ${({ theme }) => theme.colors.surface};
-  border: 1px solid ${({ theme }) => theme.colors.border};
-  border-radius: ${({ theme }) => theme.borderRadius.md};
-  box-shadow: ${({ theme }) => theme.shadows.md};
-`;
 
 const SkillCardWrapper = styled.article<{ $isHighlighted: boolean }>`
   position: relative;
@@ -175,74 +135,4 @@ const SkillItem = styled.span`
     border-color: ${({ theme }) => theme.colors.primary};
     color: ${({ theme }) => theme.colors.primary};
   }
-`;
-
-const ExperienceCardWrapper = styled(Card)`
-  min-height: 31rem;
-
-  @media ${({ theme }) => theme.breakpoints.mobilePortrait} {
-    min-height: auto;
-  }
-`;
-
-const CardTitle = styled.h4`
-  margin-bottom: ${({ theme }) => theme.spacing[3]};
-  color: ${({ theme }) => theme.colors.text};
-`;
-
-const ExperienceHeader = styled.div`
-  display: flex;
-  align-items: flex-start;
-  gap: ${({ theme }) => theme.spacing[4]};
-  margin-bottom: ${({ theme }) => theme.spacing[4]};
-
-  ${CardIcon} {
-    margin-bottom: 0;
-  }
-`;
-
-const ExperienceMeta = styled.p`
-  margin-bottom: 0;
-  color: ${({ theme }) => theme.colors.textLight};
-  font-weight: ${({ theme }) => theme.fontWeights.medium};
-`;
-
-const ProjectList = styled.div`
-  display: grid;
-  gap: ${({ theme }) => theme.spacing[4]};
-`;
-
-const ProjectItem = styled.div`
-  padding-top: ${({ theme }) => theme.spacing[4]};
-  border-top: 1px solid ${({ theme }) => theme.colors.border};
-`;
-
-const ProjectTitle = styled.h5`
-  margin-bottom: ${({ theme }) => theme.spacing[2]};
-  color: ${({ theme }) => theme.colors.secondary};
-`;
-
-const ProjectDescription = styled.p`
-  margin-bottom: ${({ theme }) => theme.spacing[3]};
-  color: ${({ theme }) => theme.colors.textLight};
-`;
-
-const TagList = styled.div`
-  display: flex;
-  flex-wrap: wrap;
-  gap: ${({ theme }) => theme.spacing[2]};
-`;
-
-const Tag = styled.span`
-  display: inline-flex;
-  align-items: center;
-  max-width: 100%;
-  padding: ${({ theme }) => `${theme.spacing[1]} ${theme.spacing[3]}`};
-  border-radius: 0.2rem;
-  background-color: ${({ theme }) => theme.colors.background};
-  border: 1px solid ${({ theme }) => theme.colors.border};
-  color: ${({ theme }) => theme.colors.text};
-  font-size: ${({ theme }) => theme.fontSizes.sm};
-  font-weight: ${({ theme }) => theme.fontWeights.medium};
-  overflow-wrap: anywhere;
 `;

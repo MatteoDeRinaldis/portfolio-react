@@ -8,6 +8,7 @@ export type LogoItem = {
   href?: string;
   hoverColor?: string;
   focusable?: boolean;
+  tabIndex?: number;
 };
 
 export interface LogoLoopProps {
