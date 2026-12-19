@@ -2,14 +2,16 @@ import { motion } from 'motion/react';
 import { Link } from 'react-router-dom';
 import styled, { css, keyframes } from 'styled-components';
 
+export const neuralContentPaddingRight = '4.5rem';
+
 export const Prototype = styled.section<{ $application?: boolean }>`
   --neural-accent: ${({ theme }) => theme.mode === 'dark' ? '#9bdad7' : '#17605f'};
   --neural-line: ${({ theme }) => theme.mode === 'dark' ? 'rgba(155, 218, 215, 0.24)' : 'rgba(23, 96, 95, 0.4)'};
   --neural-background: ${({ theme }) => theme.mode === 'dark' ? '#171a1b' : theme.colors.background};
   --neural-footer-height: ${({ $application }) => $application ? 'var(--footer-height, 5rem)' : '0px'};
   --neural-content-start: calc(25.35% + 180px + 3rem + 90px);
-  --neural-content-padding-right: 4.5rem;
-  --neural-content-max-height: calc(100% - 3rem);
+  --neural-content-padding-right: ${neuralContentPaddingRight};
+  --neural-content-max-height: min(calc(100% + 6rem), max(14rem, calc(100dvh - 10rem - var(--neural-footer-height))));
   position: relative;
   overflow: hidden;
   flex: ${({ $application }) => $application ? '1' : 'initial'};
@@ -21,6 +23,15 @@ export const Prototype = styled.section<{ $application?: boolean }>`
   box-sizing: border-box;
 
   *, *::before, *::after { box-sizing: border-box; }
+
+  @media (min-width: ${({ theme }) => theme.breakpoints.wide}) {
+    ${({ $application }) => $application && css`
+      display: grid;
+      grid-template-columns: minmax(0, 1fr);
+      grid-template-rows: minmax(max-content, 1fr);
+      min-height: min-content;
+    `}
+  }
 
   @media (max-width: ${({ theme }) => theme.breakpoints.wide}) {
     --neural-content-start: calc(43.5% + 20px);
@@ -39,6 +50,19 @@ export const Header = styled.header<{ $application?: boolean }>`
   max-width: ${({ $application }) => $application ? 'none' : '1440px'};
   margin: 0 auto;
   padding: ${({ $application }) => $application ? '1.25rem clamp(1rem, 2vw, 2rem) 0' : '0'};
+
+  @media (min-width: ${({ theme }) => theme.breakpoints.wide}) {
+    ${({ $application }) => $application && css`
+      grid-area: 1 / 1;
+      align-self: start;
+      position: relative;
+      z-index: 5;
+      width: 100%;
+      pointer-events: none;
+
+      > * { pointer-events: auto; }
+    `}
+  }
 `;
 
 export const HeaderLabel = styled.p<{ $application?: boolean }>`
@@ -80,10 +104,14 @@ export const Status = styled.div`
   gap: 0.5rem;
   padding-top: 0.25rem;
   color: ${({ theme }) => theme.colors.textLight};
-  font: 0.65rem/1.4 ${({ theme }) => theme.fonts.mono};
+  font: ${({ theme }) => theme.fontSizes.xs}/1.4 ${({ theme }) => theme.fonts.mono};
   letter-spacing: 0.08em;
   text-transform: uppercase;
   white-space: nowrap;
+
+  @media (min-width: ${({ theme }) => theme.breakpoints.wide}) {
+    font-size: 0.65rem;
+  }
 
   span {
     width: 0.4rem;
@@ -131,35 +159,40 @@ export const HomeScrollCue = styled.button`
   }
 `;
 
+export const scrollTopButtonStyles = css<{ $visible: boolean }>`
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border: 1px solid var(--neural-line);
+  border-radius: 50%;
+  background: var(--neural-background);
+  color: var(--neural-accent);
+  cursor: pointer;
+  opacity: ${({ $visible }) => $visible ? 1 : 0};
+  visibility: ${({ $visible }) => $visible ? 'visible' : 'hidden'};
+  pointer-events: ${({ $visible }) => $visible ? 'auto' : 'none'};
+  transition: opacity 220ms ease, visibility 0s linear ${({ $visible }) => $visible ? '0s' : '220ms'};
+
+  svg { width: 1.25rem; height: 1.25rem; }
+  &:focus-visible { outline: 2px solid var(--neural-accent); outline-offset: 3px; }
+  @media (prefers-reduced-motion: reduce) { transition: none; }
+`;
+
 export const ScrollTopButton = styled.button<{ $visible: boolean }>`
   display: none;
 
   @media (max-width: ${({ theme }) => theme.breakpoints.compact}) {
+    ${scrollTopButtonStyles}
     position: fixed;
     z-index: 10;
     right: 1rem;
     bottom: calc(var(--neural-footer-height) + 0.75rem);
-    display: grid;
-    place-items: center;
-    width: 44px;
-    height: 44px;
-    border: 1px solid var(--neural-line);
-    border-radius: 50%;
-    background: var(--neural-background);
-    color: var(--neural-accent);
-    cursor: pointer;
-    opacity: ${({ $visible }) => $visible ? 1 : 0};
-    visibility: ${({ $visible }) => $visible ? 'visible' : 'hidden'};
-    pointer-events: ${({ $visible }) => $visible ? 'auto' : 'none'};
-    transition: opacity 220ms ease, visibility 0s linear ${({ $visible }) => $visible ? '0s' : '220ms'};
-
-    svg { width: 1.25rem; height: 1.25rem; }
-    &:focus-visible { outline: 2px solid var(--neural-accent); outline-offset: 3px; }
-    @media (prefers-reduced-motion: reduce) { transition: none; }
   }
 `;
 
 export const Stage = styled.div<{ $nodeCount: number; $showContent: boolean; $application?: boolean; $showHome?: boolean }>`
+  --neural-content-height-reduction: ${({ $application }) => $application ? 'calc(clamp(1.925rem, 3.3vw, 3.025rem) - 1.3rem)' : '0px'};
   position: relative;
   isolation: isolate;
   max-width: ${({ $application }) => $application ? 'none' : '1440px'};
@@ -167,6 +200,19 @@ export const Stage = styled.div<{ $nodeCount: number; $showContent: boolean; $ap
     ? `clamp(${$nodeCount * 60 + 100}px, calc(100dvh - 11rem - var(--neural-footer-height)), ${Math.max(580, $nodeCount * 90 + 160)}px)`
     : `${Math.max(580, $nodeCount * 90 + 160)}px`};
   margin: 1rem auto 1.5rem;
+
+  @media (min-width: ${({ theme }) => theme.breakpoints.wide}) {
+    --neural-content-max-height: calc(100% - 3rem);
+    --neural-content-height-reduction: 0px;
+
+    ${({ $application }) => $application && css`
+      grid-area: 1 / 1;
+      align-self: center;
+      width: 100%;
+      margin: 0;
+    `}
+  }
+
   @media (max-width: ${({ theme }) => theme.breakpoints.compact}) {
     --neural-home-network-offset: max(-24px, calc(min(35.75vw, 214.5px) - 240px + 0.6rem));
     display: ${({ $showHome }) => ($showHome ? 'flow-root' : 'block')};
@@ -425,8 +471,8 @@ export const SelectedContentLayout = styled.div`
   display: flex;
   align-items: stretch;
   gap: 90px;
-  height: var(--neural-content-max-height);
-  max-height: var(--neural-content-max-height);
+  height: calc(var(--neural-content-max-height) - var(--neural-content-height-reduction));
+  max-height: calc(var(--neural-content-max-height) - var(--neural-content-height-reduction));
   transform: translateY(-50%);
 
   @media (max-width: ${({ theme }) => theme.breakpoints.wide}) {
@@ -470,7 +516,12 @@ export const PanelFrame = styled.div<{ $home?: boolean }>`
   flex: 1 1 0;
   flex-direction: column;
   min-width: 0;
+  height: 100%;
   max-height: 100%;
+
+  @media (min-width: ${({ theme }) => theme.breakpoints.wide}) {
+    height: auto;
+  }
 
   @media (max-width: ${({ theme }) => theme.breakpoints.wide}) {
     position: absolute;
@@ -478,8 +529,8 @@ export const PanelFrame = styled.div<{ $home?: boolean }>`
     top: 50%;
     left: var(--neural-content-start);
     width: calc(100% - var(--neural-content-start));
-    height: var(--neural-content-max-height);
-    max-height: var(--neural-content-max-height);
+    height: calc(var(--neural-content-max-height) - var(--neural-content-height-reduction));
+    max-height: calc(var(--neural-content-max-height) - var(--neural-content-height-reduction));
     transform: translateY(-50%);
   }
 
@@ -554,7 +605,7 @@ export const PanelContent = styled.div`
 export const PanelIndex = styled.p`
   margin: 0 0 1.25rem;
   color: var(--neural-accent);
-  font: 0.65rem/1.4 ${({ theme }) => theme.fonts.mono};
+  font: ${({ theme }) => theme.fontSizes.xs}/1.4 ${({ theme }) => theme.fonts.mono};
   letter-spacing: 0.12em;
   text-transform: uppercase;
 `;
@@ -584,7 +635,7 @@ export const PanelTitle = styled.h2`
 export const neuralCardBackground = '#0c1112';
 
 export const NeuralSectionHeading = styled.h3`
-  margin: 0 0 ${({ theme }) => theme.spacing[4]};
+  margin: 0 0 0.75rem;
   padding-bottom: ${({ theme }) => theme.spacing[3]};
   border-bottom: 1px solid rgba(155, 218, 215, 0.3);
   color: var(--neural-accent);

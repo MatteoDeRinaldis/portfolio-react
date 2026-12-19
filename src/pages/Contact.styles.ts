@@ -250,7 +250,11 @@ const inputStyles = css`
 
   &::placeholder {
     color: ${({ theme }) => theme.colors.textLight};
-    opacity: 0.8;
+    opacity: 1;
+  }
+
+  @media (min-width: ${({ theme }) => theme.breakpoints.wide}) {
+    &::placeholder { opacity: 0.8; }
   }
 
   &:focus {

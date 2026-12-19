@@ -142,7 +142,11 @@ const ContentSection = styled.section`
 `;
 
 const SectionNumber = styled.span`
-  font: 0.65rem/1.4 ${({ theme }) => theme.fonts.mono};
+  font: ${({ theme }) => theme.fontSizes.xs}/1.4 ${({ theme }) => theme.fonts.mono};
+
+  @media (min-width: ${({ theme }) => theme.breakpoints.wide}) {
+    font-size: 0.65rem;
+  }
 `;
 
 const Copy = styled.p`
@@ -248,9 +252,13 @@ const ContactDetails = styled.dl`
 
   dt {
     color: ${({ theme }) => theme.colors.textLight};
-    font: 0.65rem/1.4 ${({ theme }) => theme.fonts.mono};
+    font: ${({ theme }) => theme.fontSizes.xs}/1.4 ${({ theme }) => theme.fonts.mono};
     letter-spacing: 0.04em;
     text-transform: uppercase;
+  }
+
+  @media (min-width: ${({ theme }) => theme.breakpoints.wide}) {
+    dt { font-size: 0.65rem; }
   }
 
   dd {
