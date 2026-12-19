@@ -84,6 +84,8 @@
     "downloadCv": "Scarica il CV",
     "loadingCv": "Caricamento CV…",
     "errorCv": "Impossibile caricare il CV.",
+    "cvPage": "Pagina {page} di {total} del CV",
+    "cvLink": "Collegamento nel PDF",
     "cvLastUpdated": "Ultimo aggiornamento",
     "cvUpdateDateLoading": "Recupero data…",
     "cvUpdateDateUnavailable": "Data non disponibile",

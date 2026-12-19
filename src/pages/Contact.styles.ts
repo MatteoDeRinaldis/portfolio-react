@@ -240,7 +240,7 @@ export const FieldError = styled.span<{ $hidden?: boolean }>`
 const inputStyles = css`
   width: 100%;
   box-sizing: border-box;
-  border: 1px solid ${({ theme }) => theme.colors.border};
+  border: 1px solid ${({ theme }) => theme.colors.textLight};
   border-radius: ${({ theme }) => theme.borderRadius.sm};
   padding: ${({ theme }) => theme.spacing[3]} ${({ theme }) => theme.spacing[4]};
   background: ${({ theme }) => theme.mode === 'dark' ? '#11181a' : '#edf0ef'};

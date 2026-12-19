@@ -84,6 +84,8 @@
     "downloadCv": "Download CV",
     "loadingCv": "Loading CV…",
     "errorCv": "Unable to load the CV.",
+    "cvPage": "CV page {page} of {total}",
+    "cvLink": "PDF link",
     "cvLastUpdated": "Last updated",
     "cvUpdateDateLoading": "Retrieving date…",
     "cvUpdateDateUnavailable": "Date unavailable",

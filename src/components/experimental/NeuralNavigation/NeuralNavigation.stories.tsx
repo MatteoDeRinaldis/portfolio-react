@@ -1,7 +1,6 @@
 import type { Meta, StoryObj } from '@storybook/react-vite';
 import { NeuralNavigation } from './NeuralNavigation';
-import { NeuralContact } from './NeuralContent';
-import { defaultNodes } from './nodes';
+import { defaultNodes, NeuralContact } from './nodes';
 
 const mockContactRequest: typeof fetch = async () => new Response(
   JSON.stringify({ success: true }),
