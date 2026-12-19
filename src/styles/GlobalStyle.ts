@@ -22,11 +22,16 @@ export const GlobalStyle = createGlobalStyle<{ $fullViewport?: boolean }>`
   }
 
   html {
+    --dark-text-light: #c4c4c4;
     font-size: 16px;
     scrollbar-gutter: ${({ $fullViewport }) => $fullViewport ? 'auto' : 'stable'};
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
     text-rendering: optimizeLegibility;
+  }
+
+  @media (min-width: ${({ theme }) => theme.breakpoints.wide}) {
+    html { --dark-text-light: #b9b9b9; }
   }
 
   html:has(.home-page-wrapper) {

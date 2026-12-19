@@ -2,14 +2,15 @@ import React, { FC, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { ThemeProvider } from 'styled-components';
 import { BrowserRouter, Link, Routes, Route, useLocation, useNavigate } from 'react-router-dom';
 import { Document as PdfViewerDocument, Page, pdfjs } from 'react-pdf';
-import { FiDownload, FiFileText, FiLock, FiMoon, FiSun, FiX } from 'react-icons/fi';
-import { AnimatePresence, motion } from 'motion/react';
+import { FiArrowUp, FiDownload, FiFileText, FiLock, FiMoon, FiSun, FiX } from 'react-icons/fi';
+import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
 import styled from 'styled-components';
 import { version } from '../package.json';
 import { LanguageProvider, useTranslation, type Language } from './i18n';
 import { GlobalStyle } from './styles/GlobalStyle';
 import { darkTheme, lightTheme, type Theme } from './styles/theme';
 import { NeuralNavigation } from './components/experimental/NeuralNavigation/NeuralNavigation';
+import { neuralContentPaddingRight, scrollTopButtonStyles } from './components/experimental/NeuralNavigation/NeuralNavigation.styles';
 import { defaultNodes } from './components/experimental/NeuralNavigation/nodes';
 import { EXTERNAL_LINKS } from './constants/externalLinks';
 import {
@@ -93,7 +94,7 @@ const LegalFooter = styled.footer`
   gap: 0.5rem 1rem;
   padding: 1rem clamp(1rem, 2vw, 2rem);
   color: ${({ theme }) => theme.colors.textLight};
-  font: 0.7rem/1.5 ${({ theme }) => theme.fonts.mono};
+  font: ${({ theme }) => theme.fontSizes.xs}/1.5 ${({ theme }) => theme.fonts.mono};
   border-top: 1px solid ${({ theme }) => theme.colors.border};
 
   nav {
@@ -124,6 +125,14 @@ const LegalFooter = styled.footer`
     .copyright { grid-column: 1 / -1; }
     .legal-separator { display: none; }
     nav { justify-content: flex-end; gap: 0.75rem; }
+  }
+
+  @media (max-width: ${({ theme }) => theme.breakpoints.mobile}) {
+    .copyright-details { display: none; }
+  }
+
+  @media (min-width: ${({ theme }) => theme.breakpoints.wide}) {
+    padding-right: ${neuralContentPaddingRight};
   }
 
   @media (min-width: 769px) and (max-width: ${({ theme }) => theme.breakpoints.compact}) {
@@ -169,6 +178,25 @@ const NeuralModalContent = styled(PdfModalContent)`
     background: ${({ theme }) => theme.mode === 'dark' ? '#0c1112' : theme.colors.background};
     scrollbar-color: var(--modal-accent-line) transparent;
   }
+`;
+
+const PrivacyDocumentArea = styled.div`
+  position: relative;
+  display: flex;
+  flex: 1 1 auto;
+  min-height: 0;
+
+  ${PdfDocument} { min-width: 0; }
+`;
+
+const PrivacyScrollTopButton = styled.button<{ $visible: boolean }>`
+  --neural-accent: var(--modal-accent);
+  --neural-line: var(--modal-accent-line);
+  --neural-background: ${({ theme }) => theme.mode === 'dark' ? '#171a1b' : theme.colors.background};
+  ${scrollTopButtonStyles}
+  position: absolute;
+  right: 1rem;
+  bottom: 1rem;
 `;
 
 const LEGACY_THEME_STORAGE_KEYS = ['theme', 'portfolio-theme', 'portfolio-theme-mode'];
@@ -239,6 +267,7 @@ const NeuralRoute: FC<{ theme: Theme; themeMode: ThemeMode; onToggleTheme: () =>
 
 const AppContent: FC = () => {
   const { language, t } = useTranslation();
+  const reduceMotion = useReducedMotion();
   const location = useLocation();
   const navigate = useNavigate();
   const isPrivacyOpen = normalizePath(location.pathname).toLowerCase() === '/privacy-policy';
@@ -248,10 +277,16 @@ const AppContent: FC = () => {
   const [isDownloadingCv, setIsDownloadingCv] = useState(false);
   const [cvDownloadError, setCvDownloadError] = useState(false);
   const [isCvOpen, setIsCvOpen] = useState(false);
+  const [showPrivacyScrollTop, setShowPrivacyScrollTop] = useState(false);
   const [numCvPages, setNumCvPages] = useState<number>();
   const [cvLastModified, setCvLastModified] = useState<string | null>();
   const footerRef = useRef<HTMLElement>(null);
+  const privacyDocumentRef = useRef<HTMLDivElement>(null);
   const effectiveThemeMode = interfaceConfig.fixedTheme ?? themeMode;
+
+  useEffect(() => {
+    if (!isPrivacyOpen) setShowPrivacyScrollTop(false);
+  }, [isPrivacyOpen]);
 
   useLayoutEffect(() => {
     const footer = footerRef.current;
@@ -404,7 +439,11 @@ const AppContent: FC = () => {
           </MainContent>
           <LegalFooter ref={footerRef}>
             <span className="legal-copy">
-              <span className="copyright">© 2026 Matteo De Rinaldis · {t('common.allRightsReserved')} · v{version}</span>
+              <span className="copyright">
+                © 2026 Matteo De Rinaldis{' '}
+                <span className="copyright-details">· {t('common.allRightsReserved')}{' '}</span>
+                · v{version}
+              </span>
               <span className="legal-separator"> |{' '}</span>
               <Link to="/privacy-policy" state={{ backgroundLocation: location }}>{t('common.privacyPolicy')}</Link>
             </span>
@@ -548,9 +587,27 @@ const AppContent: FC = () => {
                     </PdfCloseButton>
                   </div>
                 </PdfModalHeader>
-                <PdfDocument>
-                  <PrivacyPolicy />
-                </PdfDocument>
+                <PrivacyDocumentArea>
+                  <PdfDocument
+                    ref={privacyDocumentRef}
+                    onScroll={(event) => setShowPrivacyScrollTop(event.currentTarget.scrollTop > 300)}
+                  >
+                    <PrivacyPolicy />
+                  </PdfDocument>
+                  <PrivacyScrollTopButton
+                    $visible={showPrivacyScrollTop}
+                    type="button"
+                    aria-label={t('common.backToTop')}
+                    aria-hidden={!showPrivacyScrollTop}
+                    tabIndex={showPrivacyScrollTop ? 0 : -1}
+                    onClick={(event) => {
+                      event.currentTarget.blur();
+                      privacyDocumentRef.current?.scrollTo({ top: 0, behavior: reduceMotion ? 'auto' : 'smooth' });
+                    }}
+                  >
+                    <FiArrowUp aria-hidden="true" />
+                  </PrivacyScrollTopButton>
+                </PrivacyDocumentArea>
                 <PdfModalFooter>
                   <span>{t('common.cvLastUpdated')}:</span>
                   <time dateTime={privacyPolicyLastUpdated}>

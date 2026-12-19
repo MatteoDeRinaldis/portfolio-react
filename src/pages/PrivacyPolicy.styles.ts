@@ -13,7 +13,7 @@ export const PrivacyPageContent = styled(motion.article)`
   font-family: ${({ theme }) => theme.fonts.primary};
   font-size: ${({ theme }) => theme.fontSizes.sm};
   line-height: 1.75;
-  text-align: left;
+  text-align: justify;
   overflow-wrap: anywhere;
 
   p {

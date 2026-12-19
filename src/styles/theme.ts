@@ -18,6 +18,7 @@ type FontConfig = {
 
 type FontSizes = {
   xs: string;
+  caption: string;
   sm: string;
   base: string;
   lg: string;
@@ -61,6 +62,7 @@ const sharedTheme = {
   },
   fontSizes: {
     xs: '0.75rem',
+    caption: '0.8125rem',
     sm: '0.875rem',
     base: '1rem',
     lg: '1.125rem',
@@ -144,7 +146,7 @@ export const darkTheme: Theme = {
     background: '#0b0b0b',
     surface: '#171717',
     text: '#f3f3f3',
-    textLight: '#b9b9b9',
+    textLight: 'var(--dark-text-light, #c4c4c4)',
     border: 'rgba(255, 255, 255, 0.12)',
     success: '#dce8d9',
     warning: '#e6d9c0',
