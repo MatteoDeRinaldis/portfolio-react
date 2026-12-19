@@ -1024,7 +1024,7 @@ export const LogoLoop = memo(
                         target="_blank"
                         rel="noreferrer noopener"
                         draggable={false}
-                        tabIndex={isPrimary ? undefined : -1}
+                        tabIndex={isPrimary ? item.tabIndex : -1}
                       >
                         {inner}
                       </a>
@@ -1033,7 +1033,7 @@ export const LogoLoop = memo(
                         className="logoloop__content"
                         role={item.focusable ? 'img' : undefined}
                         aria-label={item.focusable ? name : undefined}
-                        tabIndex={item.focusable && isPrimary ? 0 : undefined}
+                        tabIndex={item.tabIndex ?? (item.focusable && isPrimary ? 0 : undefined)}
                       >
                         {inner}
                       </div>

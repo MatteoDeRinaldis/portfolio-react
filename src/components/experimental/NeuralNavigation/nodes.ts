@@ -1,6 +1,9 @@
-import { createElement, type ReactNode } from 'react';
-import { NeuralAbout, NeuralContact, NeuralSkills } from './NeuralContent';
-import { NeuralProjects } from './NeuralProjects';
+import { createElement, lazy, type ReactNode } from 'react';
+
+export const NeuralAbout = lazy(() => import('./NeuralAbout').then((module) => ({ default: module.NeuralAbout })));
+const NeuralProjects = lazy(() => import('./NeuralProjects').then((module) => ({ default: module.NeuralProjects })));
+export const NeuralSkills = lazy(() => import('./NeuralSkills').then((module) => ({ default: module.NeuralSkills })));
+export const NeuralContact = lazy(() => import('./NeuralContact').then((module) => ({ default: module.NeuralContact })));
 
 export type NeuralNode = {
   id: string;

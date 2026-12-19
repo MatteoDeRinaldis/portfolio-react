@@ -1,19 +1,21 @@
-import { useId, useLayoutEffect, useRef, useState, type PointerEvent as ReactPointerEvent } from 'react';
+import { useId, useLayoutEffect, useRef, useState, type PointerEvent as ReactPointerEvent, type Ref } from 'react';
 import { FiArrowUpRight, FiBriefcase, FiCode, FiGitMerge, FiHome, FiTarget, FiUsers } from 'react-icons/fi';
 import { Link } from 'react-router-dom';
 import styled from 'styled-components';
 import profileImage from '../../../assets/img/MDR_Wireframe_Profile.webp';
 import { getPortfolioStatistics, professionalIndustryBreakdown } from '../../../data/cv';
 import { useTranslation } from '../../../i18n';
+import { neuralColors } from '../../../styles/theme';
 import { panelReveal, PanelHeading, PanelIndex, PanelTitle, Portrait } from './NeuralNavigation.styles';
 
 type HomeSection = 'about' | 'projects' | 'skills' | 'contact';
 
 type NeuralHomeProps = {
   onActiveSectionChange?: (section: HomeSection | null) => void;
+  focusTargetRef?: Ref<HTMLDivElement>;
 };
 
-const industryColors = ['#9bdad7', '#65b9cc', '#9faedc', '#d2b9dc', '#d0bf87', '#8cc6a7', '#7d949b', '#c998a8'];
+const industryColors = [neuralColors.darkAccent, '#65b9cc', '#9faedc', '#d2b9dc', '#d0bf87', '#8cc6a7', '#7d949b', '#c998a8'];
 
 const engineeringMindset = [
   { title: 'mindsetFrontend', Icon: FiCode },
@@ -27,7 +29,7 @@ const radarPoint = (index: number, radius: number, axisCount: number) => {
   return { x: 100 + Math.cos(angle) * radius, y: 100 + Math.sin(angle) * radius };
 };
 
-export const NeuralHome = ({ onActiveSectionChange }: NeuralHomeProps) => {
+export const NeuralHome = ({ onActiveSectionChange, focusTargetRef }: NeuralHomeProps) => {
   const { language, t } = useTranslation();
   const [hoveredSection, setHoveredSection] = useState<HomeSection | null>(null);
   const [focusedSection, setFocusedSection] = useState<HomeSection | null>(null);
@@ -111,7 +113,7 @@ export const NeuralHome = ({ onActiveSectionChange }: NeuralHomeProps) => {
         <PanelTitle id="identity-title">{t('identity.introduction')}</PanelTitle>
       </PanelHeading>
       <HomeColumns>
-        <Statistics role="group" aria-label={t('identity.statistics')}>
+        <Statistics ref={focusTargetRef} role="group" aria-label={t('identity.statistics')} tabIndex={-1}>
           <Statistic to="/about" {...sectionInteractions('about')}>
             <StatisticHeader>
               <StatisticIndex aria-hidden="true">01</StatisticIndex>
@@ -172,6 +174,7 @@ export const NeuralHome = ({ onActiveSectionChange }: NeuralHomeProps) => {
             <StatisticSubtitle>{t('identity.skillsSubtitle')}</StatisticSubtitle>
             <MicroBar
               role="img"
+              aria-hidden="true"
               aria-label={t('identity.skillsMicrovisualLabel', {
                 count: portfolio.skillTechnologyCount,
                 categories: portfolio.skillCategoryCount,
@@ -320,6 +323,7 @@ export const NeuralHome = ({ onActiveSectionChange }: NeuralHomeProps) => {
                       <DonutGraphic $size="small"
                         viewBox="0 0 180 180"
                         role="img"
+                        aria-hidden="true"
                         aria-label={`${portfolio.portfolioEntryCount} ${t('identity.total')}: ${portfolio.professionalProjectCount} ${t('identity.professional')}, ${portfolio.personalProjectCount} ${t('identity.personal')}`}
                       >
                         <circle cx="90" cy="90" r="68" className="donut-track" />
@@ -330,6 +334,7 @@ export const NeuralHome = ({ onActiveSectionChange }: NeuralHomeProps) => {
                       <DonutGraphic $size="large"
                         viewBox="0 0 180 180"
                         role="img"
+                        aria-hidden="true"
                         aria-label={`${t('identity.visualProfessionalIndustries')}: ${sortedIndustries.map(({ industry, count }) => `${t(`professionalIndustries.${industry}`)}: ${industryPercentage(count)}`).join(', ')}`}
                       >
                         <circle cx="90" cy="90" r="68" className="donut-track" />
@@ -347,13 +352,13 @@ export const NeuralHome = ({ onActiveSectionChange }: NeuralHomeProps) => {
                         ))}
                         <text x="90" y="96" textAnchor="middle">{industryTotal}</text>
                       </DonutGraphic>
-                      <DonutCaption>{t('identity.totalProjects')}</DonutCaption>
-                      <DonutCaption>{t('identity.professionalProjects')}</DonutCaption>
-                      <ProjectSummary>
+                      <DonutCaption aria-hidden="true">{t('identity.totalProjects')}</DonutCaption>
+                      <DonutCaption aria-hidden="true">{t('identity.professionalProjects')}</DonutCaption>
+                      <ProjectSummary aria-hidden="true">
                         <span>{portfolio.professionalProjectCount} {t('identity.professional')}</span>
                         <span>{portfolio.personalProjectCount} {t('identity.personal')}</span>
                       </ProjectSummary>
-                      <ProjectLegend aria-label={t('identity.visualProfessionalIndustries')}>
+                      <ProjectLegend aria-label={t('identity.visualProfessionalIndustries')} aria-hidden="true">
                         {sortedIndustries.map(({ industry, count, color }) => (
                           <li key={industry}>
                             <span style={{ backgroundColor: color }} aria-hidden="true" />
@@ -366,10 +371,11 @@ export const NeuralHome = ({ onActiveSectionChange }: NeuralHomeProps) => {
                   </ProjectsOverview>
                 ) : section === 'skills' ? (
                   <CapabilityOverview>
-                    <CapabilityTotal>{t('identity.listedSkills', { count: portfolio.skillTechnologyCount })}</CapabilityTotal>
+                    <CapabilityTotal aria-hidden="true">{t('identity.listedSkills', { count: portfolio.skillTechnologyCount })}</CapabilityTotal>
                     <CapabilityGraphic
                       viewBox="0 0 200 200"
                       role="img"
+                      aria-hidden="true"
                       aria-label={`${t('identity.capabilityChartNote')}: ${capabilityAreas.map(({ label, count }) => `${label}: ${count}`).join(', ')}`}
                     >
                       {[0.25, 0.5, 0.75, 1].map((scale) => (
@@ -396,7 +402,7 @@ export const NeuralHome = ({ onActiveSectionChange }: NeuralHomeProps) => {
                         <li key={label}><span>{index + 1}</span> {label} <strong>{count}</strong></li>
                       ))}
                     </CapabilityLegend>
-                    <CapabilityNote>{t('identity.capabilityChartNote')}</CapabilityNote>
+                    <CapabilityNote aria-hidden="true">{t('identity.capabilityChartNote')}</CapabilityNote>
                     <LearningArea>
                       <VisualCaption>{t('identity.visualLearning')}</VisualCaption>
                       <span>
@@ -411,6 +417,21 @@ export const NeuralHome = ({ onActiveSectionChange }: NeuralHomeProps) => {
               </HoverVisualization>
             ))}
           </VisualizationStage>
+          <ScreenReaderOnly>
+            <div role="group" aria-label={t('identity.visualProfessionalIndustries')}>
+              <ul>
+                {sortedIndustries.map(({ industry, count }) => (
+                  <li key={industry}>{t(`professionalIndustries.${industry}`)}: {industryPercentage(count)}</li>
+                ))}
+              </ul>
+            </div>
+            <div role="group" aria-label={t('identity.skillsSnapshot')}>
+              <p>{t('identity.capabilityChartNote')}</p>
+              <ul>
+                {capabilityAreas.map(({ label, count }) => <li key={label}>{label}: {count}</li>)}
+              </ul>
+            </div>
+          </ScreenReaderOnly>
         </VisualizationPanel>
       </HomeColumns>
     </Overview>
@@ -531,6 +552,19 @@ const VisualizationPanel = styled.section`
   min-height: 0;
   display: flex;
   flex-direction: column;
+`;
+
+const ScreenReaderOnly = styled.div`
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  clip-path: inset(50%);
+  white-space: nowrap;
+  border: 0;
 `;
 
 const VisualizationTitle = styled.h3`
@@ -1045,7 +1079,7 @@ const SignalPortrait = styled.div`
   padding: 0.2rem;
   border: 1px solid var(--neural-line);
   border-radius: 50%;
-  background: ${({ theme }) => theme.mode === 'dark' ? '#0c1112' : theme.colors.background};
+  background: ${({ theme }) => theme.mode === 'dark' ? neuralColors.darkSurface : theme.colors.background};
 `;
 
 const SignalEmail = styled.span`

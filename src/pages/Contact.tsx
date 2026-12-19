@@ -411,6 +411,7 @@ export const ContactFormSection: FC<{
                 placeholder={t('contact.namePlaceholder')}
                 disabled={isSending}
                 onChange={handleFieldChange('name', nameRegistration.onChange)}
+                aria-required="true"
                 aria-invalid={Boolean(errors.name)}
                 aria-describedby={errors.name?.message ? 'contact-name-error' : undefined}
               />
@@ -431,6 +432,7 @@ export const ContactFormSection: FC<{
                 placeholder={t('contact.emailPlaceholder')}
                 disabled={isSending}
                 onChange={handleFieldChange('email', emailRegistration.onChange)}
+                aria-required="true"
                 aria-invalid={Boolean(errors.email)}
                 aria-describedby={errors.email?.message ? 'contact-email-error' : undefined}
               />
@@ -451,6 +453,7 @@ export const ContactFormSection: FC<{
               placeholder={t('contact.messagePlaceholder')}
               disabled={isSending}
               onChange={handleFieldChange('message', messageRegistration.onChange)}
+              aria-required="true"
               aria-invalid={Boolean(errors.message)}
               aria-describedby={errors.message?.message ? 'contact-message-error' : undefined}
             />

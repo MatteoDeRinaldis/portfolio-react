@@ -41,11 +41,3 @@ export const PageSection = styled.section.attrs({
     margin-bottom: 0;
   }
 `;
-
-export const PageContent = styled.div.attrs({
-  className: 'page-content',
-})`
-  display: flex;
-  flex-direction: column;
-  gap: ${({ theme }) => theme.spacing[6]};
-`;

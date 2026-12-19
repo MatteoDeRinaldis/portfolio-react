@@ -1,14 +1,13 @@
-import React, { FC, useEffect, useLayoutEffect, useRef, useState } from 'react';
+import React, { FC, lazy, Suspense, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { ThemeProvider } from 'styled-components';
 import { BrowserRouter, Link, Routes, Route, useLocation, useNavigate } from 'react-router-dom';
-import { Document as PdfViewerDocument, Page, pdfjs } from 'react-pdf';
 import { FiArrowUp, FiDownload, FiFileText, FiLock, FiMoon, FiSun, FiX } from 'react-icons/fi';
 import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
 import styled from 'styled-components';
 import { version } from '../package.json';
 import { LanguageProvider, useTranslation, type Language } from './i18n';
 import { GlobalStyle } from './styles/GlobalStyle';
-import { darkTheme, lightTheme, type Theme } from './styles/theme';
+import { darkTheme, lightTheme, neuralColors, type Theme } from './styles/theme';
 import { NeuralNavigation } from './components/experimental/NeuralNavigation/NeuralNavigation';
 import { neuralContentPaddingRight, scrollTopButtonStyles } from './components/experimental/NeuralNavigation/NeuralNavigation.styles';
 import { defaultNodes } from './components/experimental/NeuralNavigation/nodes';
@@ -28,10 +27,16 @@ import { Seo } from './seo/Seo';
 import { normalizePath } from './seo/seoConfig';
 import { downloadCv } from './utils/downloadCv';
 
-pdfjs.GlobalWorkerOptions.workerSrc = new URL(
-  'pdfjs-dist/build/pdf.worker.min.mjs',
-  import.meta.url,
-).toString();
+const CvPdfViewer = lazy(() => import('./components/Footer/CvPdfViewer'));
+
+const focusableSelector = 'a[href], button, input, select, textarea, [tabindex], [contenteditable="true"]';
+
+const getModalFocusables = (dialog: HTMLElement) => Array.from(dialog.querySelectorAll<HTMLElement>(focusableSelector))
+  .filter((element) => element.tabIndex >= 0
+    && !element.matches(':disabled')
+    && !element.closest('[hidden], [inert], [aria-hidden="true"]')
+    && element.getClientRects().length > 0
+    && getComputedStyle(element).visibility !== 'hidden');
 
 const AppLayout = styled.div`
   display: flex;
@@ -39,7 +44,7 @@ const AppLayout = styled.div`
   min-height: 100dvh;
   min-width: 0;
   overflow-x: clip;
-  background-color: ${({ theme }) => theme.mode === 'dark' ? '#171a1b' : theme.colors.background};
+  background-color: ${({ theme }) => theme.mode === 'dark' ? neuralColors.darkBackground : theme.colors.background};
 
   @media (max-width: ${({ theme }) => theme.breakpoints.compact}) {
     padding-bottom: var(--footer-height, 5rem);
@@ -78,7 +83,7 @@ const ControlButton = styled.button`
   font: 0.7rem/1 ${({ theme }) => theme.fonts.mono};
 
   &[aria-pressed='true'] {
-    color: ${({ theme }) => theme.mode === 'dark' ? '#9bdad7' : '#17605f'};
+    color: ${({ theme }) => theme.mode === 'dark' ? neuralColors.darkAccent : neuralColors.lightAccent};
     font-weight: ${({ theme }) => theme.fontWeights.bold};
   }
 
@@ -105,7 +110,7 @@ const LegalFooter = styled.footer`
 
   a, button { color: inherit; font: inherit; }
   a:hover, button:hover { color: ${({ theme }) => theme.colors.text}; }
-  a:focus-visible, button:focus-visible { outline: 1px solid #9bdad7; outline-offset: 3px; }
+  a:focus-visible, button:focus-visible { outline: 1px solid ${neuralColors.darkAccent}; outline-offset: 3px; }
   button:disabled { opacity: 0.6; cursor: wait; }
   [role='alert'] { flex-basis: 100%; color: ${({ theme }) => theme.colors.error}; }
 
@@ -119,7 +124,7 @@ const LegalFooter = styled.footer`
     grid-template-columns: minmax(0, 1fr) auto;
     gap: 0.5rem;
     padding: 0.75rem 1rem calc(0.75rem + env(safe-area-inset-bottom, 0px));
-    background-color: ${({ theme }) => theme.mode === 'dark' ? '#171a1b' : theme.colors.background};
+    background-color: ${({ theme }) => theme.mode === 'dark' ? neuralColors.darkBackground : theme.colors.background};
 
     .legal-copy { display: contents; }
     .copyright { grid-column: 1 / -1; }
@@ -147,15 +152,31 @@ const CvDownloadError = styled.p`
   font-size: ${({ theme }) => theme.fontSizes.sm};
 `;
 
+class CvViewerErrorBoundary extends React.Component<{ children: React.ReactNode; fallback: React.ReactNode }, { failed: boolean }> {
+  state = { failed: false };
+
+  static getDerivedStateFromError() {
+    return { failed: true };
+  }
+
+  componentDidCatch(error: Error) {
+    console.error('CV viewer failed to load:', error);
+  }
+
+  render() {
+    return this.state.failed ? this.props.fallback : this.props.children;
+  }
+}
+
 const NeuralModalContent = styled(PdfModalContent)`
-  --modal-accent: ${({ theme }) => theme.mode === 'dark' ? '#9bdad7' : '#17605f'};
+  --modal-accent: ${({ theme }) => theme.mode === 'dark' ? neuralColors.darkAccent : neuralColors.lightAccent};
   --modal-accent-line: ${({ theme }) => theme.mode === 'dark' ? 'rgba(155, 218, 215, 0.24)' : 'rgba(23, 96, 95, 0.35)'};
   border-color: var(--modal-accent-line);
-  background: ${({ theme }) => theme.mode === 'dark' ? '#171a1b' : theme.colors.surface};
+  background: ${({ theme }) => theme.mode === 'dark' ? neuralColors.darkBackground : theme.colors.surface};
 
   ${PdfModalHeader}, ${PdfModalFooter} {
     border-color: var(--modal-accent-line);
-    background: ${({ theme }) => theme.mode === 'dark' ? '#171a1b' : theme.colors.surface};
+    background: ${({ theme }) => theme.mode === 'dark' ? neuralColors.darkBackground : theme.colors.surface};
   }
 
   ${PdfModalTitle} svg, ${PdfModalFooter} time { color: var(--modal-accent); }
@@ -175,7 +196,7 @@ const NeuralModalContent = styled(PdfModalContent)`
   }
 
   ${PdfDocument} {
-    background: ${({ theme }) => theme.mode === 'dark' ? '#0c1112' : theme.colors.background};
+    background: ${({ theme }) => theme.mode === 'dark' ? neuralColors.darkSurface : theme.colors.background};
     scrollbar-color: var(--modal-accent-line) transparent;
   }
 `;
@@ -192,7 +213,7 @@ const PrivacyDocumentArea = styled.div`
 const PrivacyScrollTopButton = styled.button<{ $visible: boolean }>`
   --neural-accent: var(--modal-accent);
   --neural-line: var(--modal-accent-line);
-  --neural-background: ${({ theme }) => theme.mode === 'dark' ? '#171a1b' : theme.colors.background};
+  --neural-background: ${({ theme }) => theme.mode === 'dark' ? neuralColors.darkBackground : theme.colors.background};
   ${scrollTopButtonStyles}
   position: absolute;
   right: 1rem;
@@ -278,10 +299,16 @@ const AppContent: FC = () => {
   const [cvDownloadError, setCvDownloadError] = useState(false);
   const [isCvOpen, setIsCvOpen] = useState(false);
   const [showPrivacyScrollTop, setShowPrivacyScrollTop] = useState(false);
-  const [numCvPages, setNumCvPages] = useState<number>();
   const [cvLastModified, setCvLastModified] = useState<string | null>();
   const footerRef = useRef<HTMLElement>(null);
   const privacyDocumentRef = useRef<HTMLDivElement>(null);
+  const cvTriggerRef = useRef<HTMLButtonElement>(null);
+  const privacyTriggerRef = useRef<HTMLAnchorElement>(null);
+  const cvDialogRef = useRef<HTMLDivElement>(null);
+  const privacyDialogRef = useRef<HTMLDivElement>(null);
+  const cvCloseRef = useRef<HTMLButtonElement>(null);
+  const privacyCloseRef = useRef<HTMLButtonElement>(null);
+  const activeModalRef = useRef<{ dialog: HTMLElement; trigger: HTMLElement | null } | null>(null);
   const effectiveThemeMode = interfaceConfig.fixedTheme ?? themeMode;
 
   useEffect(() => {
@@ -318,13 +345,63 @@ const AppContent: FC = () => {
     document.documentElement.lang = language;
   }, [language]);
 
+  useLayoutEffect(() => {
+    const dialog = isPrivacyOpen ? privacyDialogRef.current : isCvOpen ? cvDialogRef.current : null;
+    if (!dialog) {
+      const trigger = activeModalRef.current?.trigger;
+      activeModalRef.current = null;
+      if (trigger?.isConnected) trigger.focus({ preventScroll: true });
+      return;
+    }
+
+    const trigger = isPrivacyOpen ? privacyTriggerRef.current : cvTriggerRef.current;
+    const closeButton = isPrivacyOpen ? privacyCloseRef.current : cvCloseRef.current;
+    activeModalRef.current = { dialog, trigger };
+    dialog.inert = false;
+    (closeButton ?? dialog).focus({ preventScroll: true });
+
+    const focusInside = (event: FocusEvent) => {
+      if (event.target instanceof Node && !dialog.contains(event.target)) (closeButton ?? dialog).focus({ preventScroll: true });
+    };
+
+    const trapFocus = (event: KeyboardEvent) => {
+      if (event.key !== 'Tab') return;
+      const focusables = getModalFocusables(dialog);
+      const first = focusables[0];
+      const last = focusables[focusables.length - 1];
+      const current = document.activeElement;
+
+      if (!first || !last) {
+        event.preventDefault();
+        dialog.focus();
+      } else if (!dialog.contains(current) || current === dialog) {
+        event.preventDefault();
+        (event.shiftKey ? last : first).focus();
+      } else if (event.shiftKey && current === first) {
+        event.preventDefault();
+        last.focus();
+      } else if (!event.shiftKey && current === last) {
+        event.preventDefault();
+        first.focus();
+      }
+    };
+
+    document.addEventListener('focusin', focusInside);
+    document.addEventListener('keydown', trapFocus, true);
+    return () => {
+      document.removeEventListener('focusin', focusInside);
+      document.removeEventListener('keydown', trapFocus, true);
+      if (dialog.isConnected) dialog.inert = true;
+    };
+  }, [isCvOpen, isPrivacyOpen]);
+
   useEffect(() => {
     if (!isCvOpen && !isPrivacyOpen) return undefined;
 
     const closeOnEscape = (event: KeyboardEvent) => {
       if (event.key !== 'Escape') return;
-      if (isCvOpen) setIsCvOpen(false);
-      else if (isPrivacyOpen) navigate(privacyBackgroundLocation ?? '/');
+      if (isPrivacyOpen) navigate(privacyBackgroundLocation ?? '/');
+      else if (isCvOpen) setIsCvOpen(false);
     };
 
     const previousOverflow = document.body.style.overflow;
@@ -426,7 +503,7 @@ const AppContent: FC = () => {
         <ScrollToTop />
         <Seo />
         <GlobalStyle $fullViewport />
-        <AppLayout>
+        <AppLayout inert={isCvOpen || isPrivacyOpen}>
           <MainContent>
             <Routes location={routeLocation}>
               <Route path="/" element={neuralInterface} />
@@ -445,12 +522,13 @@ const AppContent: FC = () => {
                 · v{version}
               </span>
               <span className="legal-separator"> |{' '}</span>
-              <Link to="/privacy-policy" state={{ backgroundLocation: location }}>{t('common.privacyPolicy')}</Link>
+              <Link ref={privacyTriggerRef} to="/privacy-policy" state={{ backgroundLocation: location }}>{t('common.privacyPolicy')}</Link>
             </span>
             <nav aria-label="Legal and social links">
               <a href="https://github.com/MatteoDeRinaldis" target="_blank" rel="noopener noreferrer">GitHub</a>
               <a href="https://linkedin.com/in/matteo-de-rinaldis" target="_blank" rel="noopener noreferrer">LinkedIn</a>
               <button
+                ref={cvTriggerRef}
                 type="button"
                 onClick={() => {
                   setCvDownloadError(false);
@@ -465,6 +543,7 @@ const AppContent: FC = () => {
         <AnimatePresence>
           {isCvOpen && (
             <PdfModal
+              ref={cvDialogRef}
               as={motion.div}
               initial={{ opacity: 0 }}
               animate={{ opacity: 1 }}
@@ -473,6 +552,7 @@ const AppContent: FC = () => {
               role="dialog"
               aria-modal="true"
               aria-labelledby="cv-modal-title"
+              tabIndex={-1}
               onClick={(event) => {
                 if (event.target === event.currentTarget) setIsCvOpen(false);
               }}
@@ -501,6 +581,7 @@ const AppContent: FC = () => {
                       <FiDownload aria-hidden="true" />
                     </PdfDownloadButton>
                     <PdfCloseButton
+                      ref={cvCloseRef}
                       $compact
                       type="button"
                       onClick={() => setIsCvOpen(false)}
@@ -512,22 +593,11 @@ const AppContent: FC = () => {
                 </PdfModalHeader>
                 {cvDownloadError && <CvDownloadError role="alert">{t('common.errorCv')}</CvDownloadError>}
                 <PdfDocument>
-                  <PdfViewerDocument
-                    file={EXTERNAL_LINKS.cv}
-                    onLoadSuccess={({ numPages: loadedPages }: { numPages: number }) => setNumCvPages(loadedPages)}
-                    loading={t('common.loadingCv')}
-                    error={t('common.errorCv')}
-                  >
-                    {Array.from(new Array(numCvPages || 0), (_, index) => (
-                      <Page
-                        key={`cv-page-${index + 1}`}
-                        pageNumber={index + 1}
-                        width={720}
-                        renderTextLayer={false}
-                        renderAnnotationLayer={false}
-                      />
-                    ))}
-                  </PdfViewerDocument>
+                  <CvViewerErrorBoundary fallback={<span role="alert">{t('common.errorCv')}</span>}>
+                    <Suspense fallback={<span role="status">{t('common.loadingCv')}</span>}>
+                      <CvPdfViewer />
+                    </Suspense>
+                  </CvViewerErrorBoundary>
                 </PdfDocument>
                 <PdfModalFooter>
                   <span>{t('common.cvLastUpdated')}:</span>
@@ -552,6 +622,7 @@ const AppContent: FC = () => {
         <AnimatePresence>
           {isPrivacyOpen && (
             <PdfModal
+              ref={privacyDialogRef}
               as={motion.div}
               initial={{ opacity: 0 }}
               animate={{ opacity: 1 }}
@@ -560,6 +631,7 @@ const AppContent: FC = () => {
               role="dialog"
               aria-modal="true"
               aria-labelledby="privacy-modal-title"
+              tabIndex={-1}
               onClick={(event) => {
                 if (event.target === event.currentTarget) navigate(privacyBackgroundLocation ?? '/');
               }}
@@ -578,6 +650,7 @@ const AppContent: FC = () => {
                   </PdfModalTitle>
                   <div>
                     <PdfCloseButton
+                      ref={privacyCloseRef}
                       $compact
                       type="button"
                       onClick={() => navigate(privacyBackgroundLocation ?? '/')}
