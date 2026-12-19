@@ -1,5 +1,5 @@
 import { useId, useLayoutEffect, useRef, useState, type PointerEvent as ReactPointerEvent } from 'react';
-import { FiArrowUpRight, FiBriefcase, FiCode, FiGitMerge, FiHome, FiSend, FiUsers } from 'react-icons/fi';
+import { FiArrowUpRight, FiBriefcase, FiCode, FiGitMerge, FiHome, FiTarget, FiUsers } from 'react-icons/fi';
 import { Link } from 'react-router-dom';
 import styled from 'styled-components';
 import profileImage from '../../../assets/img/MDR_Wireframe_Profile.webp';
@@ -15,11 +15,11 @@ type NeuralHomeProps = {
 
 const industryColors = ['#9bdad7', '#65b9cc', '#9faedc', '#d2b9dc', '#d0bf87', '#8cc6a7', '#7d949b', '#c998a8'];
 
-const professionalApproach = [
-  { title: 'approachBuild', Icon: FiCode, chapters: ['whatIDo', 'frontend'] },
-  { title: 'approachDesignSolve', Icon: FiGitMerge, chapters: ['architecture', 'problemSolving'] },
-  { title: 'approachOwnDeliver', Icon: FiSend, chapters: ['delivery', 'ownership'] },
-  { title: 'approachCollaborateGrow', Icon: FiUsers, chapters: ['collaboration', 'growth'] },
+const engineeringMindset = [
+  { title: 'mindsetFrontend', Icon: FiCode },
+  { title: 'mindsetArchitecture', Icon: FiGitMerge },
+  { title: 'mindsetOwnership', Icon: FiTarget },
+  { title: 'mindsetCollaboration', Icon: FiUsers },
 ] as const;
 
 const radarPoint = (index: number, radius: number, axisCount: number) => {
@@ -257,13 +257,22 @@ export const NeuralHome = ({ onActiveSectionChange }: NeuralHomeProps) => {
                     <SnapshotList>
                       <li>{t('identity.listedSkills', { count: portfolio.skillTechnologyCount })}</li>
                       <li>{t('identity.macroAreas', { count: portfolio.skillCategoryCount })}</li>
-                      <li>{t('identity.currentLearning', { details: t('identity.visualLearningDetails') })}</li>
+                      <li>
+                        <CompactLearning>
+                          <span>{t('identity.currentLearning', { details: '' })}</span>
+                          {t('identity.visualLearningDetails')}
+                        </CompactLearning>
+                        <DesktopLearning>
+                          <strong>{t('identity.currentLearning', { details: '' })}</strong>
+                          {t('identity.visualLearningDetailsDesktop')}
+                        </DesktopLearning>
+                      </li>
                     </SnapshotList>
                   </SnapshotOverview>
                 </ProfessionalFootprint>
             </VisualizationContent>
             {(['about', 'projects', 'skills', 'contact'] as const).map((section) => (
-              <HoverVisualization key={section} $active={activeSection === section} aria-hidden={activeSection !== section}>
+              <HoverVisualization key={section} $active={activeSection === section} $fillHeight={section === 'about' ? 'all' : section === 'skills' ? 'desktop' : undefined} aria-hidden={activeSection !== section}>
                 {section === 'about' ? (
                   <ExperienceOverview>
                     <CareerOverview>
@@ -294,15 +303,12 @@ export const NeuralHome = ({ onActiveSectionChange }: NeuralHomeProps) => {
                       ))}
                     </CareerOverview>
                     <ApproachSection aria-labelledby={approachTitleId}>
-                      <ApproachTitle id={approachTitleId}>{t('identity.professionalApproach')}</ApproachTitle>
+                      <ApproachTitle id={approachTitleId}>{t('identity.engineeringMindset')}</ApproachTitle>
                       <ApproachGrid>
-                        {professionalApproach.map(({ title, Icon, chapters }) => (
+                        {engineeringMindset.map(({ title, Icon }) => (
                           <ApproachPillar key={title}>
                             <ApproachIcon><Icon aria-hidden="true" /></ApproachIcon>
-                            <ApproachText>
-                              <strong>{t(`identity.${title}`)}</strong>
-                              <span>{chapters.map((chapter) => t(`aboutProfessional.${chapter}Title`)).join(' · ')}</span>
-                            </ApproachText>
+                            <ApproachText>{t(`identity.${title}`)}</ApproachText>
                           </ApproachPillar>
                         ))}
                       </ApproachGrid>
@@ -393,7 +399,10 @@ export const NeuralHome = ({ onActiveSectionChange }: NeuralHomeProps) => {
                     <CapabilityNote>{t('identity.capabilityChartNote')}</CapabilityNote>
                     <LearningArea>
                       <VisualCaption>{t('identity.visualLearning')}</VisualCaption>
-                      <span>{t('identity.visualLearningDetails')}</span>
+                      <span>
+                        <CompactLearning>{t('identity.visualLearningDetails')}</CompactLearning>
+                        <DesktopLearning>{t('identity.visualLearningDetailsDesktop')}</DesktopLearning>
+                      </span>
                     </LearningArea>
                   </CapabilityOverview>
                 ) : (
@@ -506,8 +515,11 @@ const Statistics = styled.div`
   min-width: 0;
   display: flex;
   flex-direction: column;
-  justify-content: space-between;
   border-top: 1px solid var(--neural-line);
+
+  @media (min-width: ${({ theme }) => theme.breakpoints.wide}) {
+    justify-content: space-between;
+  }
 
   @container (max-width: 640px) {
     display: block;
@@ -525,13 +537,18 @@ const VisualizationTitle = styled.h3`
   min-height: 1.4rem;
   margin: 0 0 0.45rem;
   color: var(--neural-accent);
-  font: 0.7rem/1.4 ${({ theme }) => theme.fonts.mono};
+  font: ${({ theme }) => theme.fontSizes.xs}/1.4 ${({ theme }) => theme.fonts.mono};
   letter-spacing: 0.08em;
   text-transform: uppercase;
   overflow-wrap: anywhere;
+
+  @media (min-width: ${({ theme }) => theme.breakpoints.wide}) {
+    font-size: 0.7rem;
+  }
 `;
 
 const VisualizationStage = styled.div`
+  --overview-section-gap: 0.75rem;
   position: relative;
   display: grid;
   flex: 1 0 auto;
@@ -570,15 +587,20 @@ const VisualizationContent = styled.div<{ $hidden: boolean }>`
   }
 `;
 
-const HoverVisualization = styled.div<{ $active: boolean }>`
+const HoverVisualization = styled.div<{ $active: boolean; $fillHeight?: 'all' | 'desktop' }>`
   grid-area: 1 / 1;
   display: flex;
   flex-direction: column;
   justify-content: safe center;
   width: 100%;
   min-width: 0;
+  align-self: ${({ $fillHeight }) => $fillHeight === 'all' ? 'stretch' : 'auto'};
   visibility: ${({ $active }) => $active ? 'visible' : 'hidden'};
   animation: ${({ $active }) => $active ? 'hover-enter 200ms ease both' : 'none'};
+
+  @media (min-width: ${({ theme }) => theme.breakpoints.wide}) {
+    align-self: ${({ $fillHeight }) => $fillHeight ? 'stretch' : 'auto'};
+  }
 
   @keyframes hover-enter {
     from { opacity: 0; }
@@ -590,19 +612,30 @@ const HoverVisualization = styled.div<{ $active: boolean }>`
 
 const VisualCaption = styled.span`
   color: var(--neural-accent);
-  font: 0.65rem/1.35 ${({ theme }) => theme.fonts.mono};
+  font: ${({ theme }) => theme.fontSizes.xs}/1.35 ${({ theme }) => theme.fonts.mono};
   letter-spacing: 0.04em;
   text-transform: uppercase;
+
+  @media (min-width: ${({ theme }) => theme.breakpoints.wide}) {
+    font-size: 0.65rem;
+  }
 `;
 
 const ExperienceOverview = styled.div`
   display: grid;
-  gap: 0.75rem;
+  flex: 1 0 auto;
+  grid-template-rows: minmax(max-content, 1fr) auto;
+  gap: var(--overview-section-gap);
   padding: 0.2rem 0;
+
+  @media (min-width: ${({ theme }) => theme.breakpoints.wide}) {
+    gap: 2.5rem;
+  }
 `;
 
 const CareerOverview = styled.div`
   display: grid;
+  align-self: center;
   gap: 0.5rem;
 `;
 
@@ -610,7 +643,11 @@ const CareerAxis = styled.div`
   display: flex;
   justify-content: space-between;
   color: var(--neural-accent);
-  font: 0.7rem/1.4 ${({ theme }) => theme.fonts.mono};
+  font: ${({ theme }) => theme.fontSizes.xs}/1.4 ${({ theme }) => theme.fonts.mono};
+
+  @media (min-width: ${({ theme }) => theme.breakpoints.wide}) {
+    font-size: 0.7rem;
+  }
 `;
 
 const CareerRow = styled.div`
@@ -624,11 +661,15 @@ const CareerDetails = styled.div`
   flex-wrap: wrap;
   gap: 0.1rem 0.5rem;
   color: ${({ theme }) => theme.colors.text};
-  font-size: 0.72rem;
+  font-size: ${({ theme }) => theme.fontSizes.xs};
   line-height: 1.3;
 
   strong { font-weight: ${({ theme }) => theme.fontWeights.medium}; }
   span { color: ${({ theme }) => theme.colors.textLight}; font-family: ${({ theme }) => theme.fonts.mono}; }
+
+  @media (min-width: ${({ theme }) => theme.breakpoints.wide}) {
+    font-size: 0.72rem;
+  }
 `;
 
 const CareerGraphic = styled.svg<{ $active: boolean }>`
@@ -649,6 +690,8 @@ const CareerGraphic = styled.svg<{ $active: boolean }>`
 `;
 
 const ApproachSection = styled.section`
+  container-type: inline-size;
+  align-self: end;
   min-width: 0;
   padding-top: 0.6rem;
   border-top: 1px solid var(--neural-line);
@@ -657,15 +700,19 @@ const ApproachSection = styled.section`
 const ApproachTitle = styled.h4`
   margin: 0 0 0.55rem;
   color: var(--neural-accent);
-  font: 0.65rem/1.35 ${({ theme }) => theme.fonts.mono};
+  font: ${({ theme }) => theme.fontSizes.xs}/1.35 ${({ theme }) => theme.fonts.mono};
   letter-spacing: 0.04em;
   text-transform: uppercase;
+
+  @media (min-width: ${({ theme }) => theme.breakpoints.wide}) {
+    font-size: 0.65rem;
+  }
 `;
 
 const ApproachGrid = styled.ul`
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 0.65rem 0.75rem;
+  gap: 0.65rem 0.3rem;
   margin: 0;
   padding: 0;
   list-style: none;
@@ -673,41 +720,34 @@ const ApproachGrid = styled.ul`
 
 const ApproachPillar = styled.li`
   display: flex;
-  align-items: flex-start;
+  align-items: center;
   min-width: 0;
-  gap: 0.45rem;
+  gap: 0.3rem;
   margin: 0;
 `;
 
 const ApproachIcon = styled.span`
   display: grid;
-  flex: 0 0 1.65rem;
-  width: 1.65rem;
-  height: 1.65rem;
+  flex: 0 0 1.875rem;
+  width: 1.875rem;
+  height: 1.875rem;
   place-items: center;
   border: 1px solid var(--neural-line);
   border-radius: 50%;
-  background: rgba(155, 218, 215, 0.04);
   color: var(--neural-accent);
-  font-size: 0.8rem;
+  font-size: 1rem;
 `;
 
 const ApproachText = styled.span`
-  display: grid;
   min-width: 0;
-  gap: 0.12rem;
+  color: ${({ theme }) => theme.colors.text};
+  font-size: clamp(0.625rem, 4cqw, ${({ theme }) => theme.fontSizes.caption});
+  font-weight: ${({ theme }) => theme.fontWeights.medium};
   line-height: 1.3;
-  overflow-wrap: anywhere;
+  white-space: nowrap;
 
-  strong {
-    color: ${({ theme }) => theme.colors.text};
-    font-size: 0.7rem;
-    font-weight: ${({ theme }) => theme.fontWeights.medium};
-  }
-
-  > span {
-    color: ${({ theme }) => theme.colors.textLight};
-    font-size: 0.62rem;
+  @media (min-width: ${({ theme }) => theme.breakpoints.wide}) {
+    font-size: clamp(0.625rem, 4cqw, 0.7rem);
   }
 `;
 
@@ -726,9 +766,13 @@ const ProjectDonuts = styled.div`
 
 const DonutCaption = styled.span`
   color: ${({ theme }) => theme.colors.textLight};
-  font: 0.65rem/1.3 ${({ theme }) => theme.fonts.mono};
+  font: ${({ theme }) => theme.fontSizes.xs}/1.3 ${({ theme }) => theme.fonts.mono};
   text-align: center;
   text-transform: uppercase;
+
+  @media (min-width: ${({ theme }) => theme.breakpoints.wide}) {
+    font-size: 0.65rem;
+  }
 `;
 
 const DonutGraphic = styled.svg<{ $size: 'small' | 'large' }>`
@@ -747,10 +791,12 @@ const DonutGraphic = styled.svg<{ $size: 'small' | 'large' }>`
 const ProjectSummary = styled.div`
   display: grid;
   align-self: start;
+  min-width: 0;
   gap: 0.2rem;
   color: ${({ theme }) => theme.colors.text};
-  font-size: 0.68rem;
+  font-size: ${({ theme }) => theme.fontSizes.xs};
   line-height: 1.35;
+  overflow-wrap: anywhere;
   span::before {
     display: inline-block;
     width: 0.45rem;
@@ -761,6 +807,10 @@ const ProjectSummary = styled.div`
     content: '';
   }
   span:last-child::before { opacity: 0.4; }
+
+  @media (min-width: ${({ theme }) => theme.breakpoints.wide}) {
+    font-size: 0.68rem;
+  }
 `;
 
 const ProjectLegend = styled.ul`
@@ -773,17 +823,27 @@ const ProjectLegend = styled.ul`
   padding: 0;
   list-style: none;
   color: ${({ theme }) => theme.colors.text};
-  font-size: 0.68rem;
+  font-size: ${({ theme }) => theme.fontSizes.xs};
   line-height: 1.3;
+  overflow-wrap: anywhere;
 
   li { display: grid; grid-template-columns: 0.45rem minmax(0, 1fr) auto; align-items: center; gap: 0.4rem; margin: 0; }
   li > span:first-child { width: 0.45rem; height: 0.45rem; border-radius: 50%; }
   strong { color: ${({ theme }) => theme.colors.textLight}; font-weight: ${({ theme }) => theme.fontWeights.medium}; }
+
+  @media (min-width: ${({ theme }) => theme.breakpoints.wide}) {
+    font-size: 0.68rem;
+  }
 `;
 
 const CapabilityOverview = styled.div`
   display: grid;
   gap: 0.3rem;
+
+  @media (min-width: ${({ theme }) => theme.breakpoints.wide}) {
+    flex: 1 0 auto;
+    grid-template-rows: repeat(4, auto) minmax(max-content, 1fr);
+  }
 `;
 
 const CapabilityGraphic = styled.svg`
@@ -794,10 +854,15 @@ const CapabilityGraphic = styled.svg`
   .radar-grid, .radar-axis { fill: none; stroke: var(--neural-line); stroke-width: 1; vector-effect: non-scaling-stroke; }
   .radar-values { fill: var(--neural-accent); fill-opacity: 0.2; stroke: var(--neural-accent); stroke-width: 1.5; vector-effect: non-scaling-stroke; }
   circle { fill: var(--neural-accent); }
-  text { fill: var(--neural-accent); font: 10px ${({ theme }) => theme.fonts.mono}; }
+  text { fill: var(--neural-accent); font: 15px ${({ theme }) => theme.fonts.mono}; }
+
+  @media (min-width: ${({ theme }) => theme.breakpoints.wide}) {
+    text { font-size: 11px; }
+  }
 `;
 
 const CapabilityLegend = styled.ul`
+  position: relative;
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 0.2rem 0.65rem;
@@ -805,33 +870,73 @@ const CapabilityLegend = styled.ul`
   padding: 0;
   list-style: none;
   color: ${({ theme }) => theme.colors.text};
-  font-size: 0.65rem;
+  font-size: ${({ theme }) => theme.fontSizes.xs};
   line-height: 1.3;
+  overflow-wrap: anywhere;
+
+  &::before {
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    left: 50%;
+    border-left: 1px dashed var(--neural-line);
+    content: '';
+    pointer-events: none;
+  }
 
   li { display: flex; align-items: baseline; gap: 0.3rem; min-width: 0; }
   li > span { color: var(--neural-accent); font-family: ${({ theme }) => theme.fonts.mono}; }
   strong { margin-left: auto; color: var(--neural-accent); }
+
+  @media (min-width: ${({ theme }) => theme.breakpoints.wide}) {
+    font-size: 0.7rem;
+  }
 `;
 
 const CapabilityTotal = styled.div`
   color: var(--neural-accent);
-  font: 0.7rem/1.35 ${({ theme }) => theme.fonts.mono};
+  font: ${({ theme }) => theme.fontSizes.xs}/1.35 ${({ theme }) => theme.fonts.mono};
   text-align: center;
+
+  @media (min-width: ${({ theme }) => theme.breakpoints.wide}) {
+    font-size: 0.7rem;
+  }
 `;
 
 const CapabilityNote = styled.div`
   color: ${({ theme }) => theme.colors.textLight};
-  font-size: 0.65rem;
+  font-size: ${({ theme }) => theme.fontSizes.caption};
   line-height: 1.3;
   text-align: center;
+
+  @media (min-width: ${({ theme }) => theme.breakpoints.wide}) {
+    font-size: 0.65rem;
+  }
 `;
 
 const LearningArea = styled.div`
   display: grid;
   gap: 0.2rem;
+  margin-top: calc(var(--overview-section-gap) - 0.3rem);
   padding-top: 0.5rem;
   border-top: 1px dashed var(--neural-line);
-  > span:last-child { color: ${({ theme }) => theme.colors.textLight}; font-size: 0.68rem; line-height: 1.4; }
+  > span:last-child { color: ${({ theme }) => theme.colors.textLight}; font-size: ${({ theme }) => theme.fontSizes.caption}; line-height: 1.4; }
+
+  @media (min-width: ${({ theme }) => theme.breakpoints.wide}) {
+    align-self: end;
+    margin-top: 0;
+    border-top-style: solid;
+    > span:last-child { font-size: 0.68rem; }
+  }
+`;
+
+const CompactLearning = styled.span`
+  @media (min-width: ${({ theme }) => theme.breakpoints.wide}) { display: none; }
+`;
+
+const DesktopLearning = styled.span`
+  display: none;
+  @media (min-width: ${({ theme }) => theme.breakpoints.wide}) { display: inline; }
 `;
 
 const SignalNetwork = styled.div`
@@ -886,9 +991,9 @@ const SignalNode = styled.span`
   justify-content: center;
   align-self: end;
   min-width: 0;
-  gap: 0.2rem;
+  gap: 0.5rem;
   color: ${({ theme }) => theme.colors.text};
-  font-size: 0.68rem;
+  font-size: ${({ theme }) => theme.fontSizes.xs};
   line-height: 1.3;
   text-align: center;
   &:nth-child(2), &:nth-child(3) { transform: translateY(-2rem); }
@@ -916,8 +1021,17 @@ const SignalNode = styled.span`
   }
 
   > span:last-child {
-    font-size: min(0.68rem, 3cqw);
-    white-space: nowrap;
+    font-size: ${({ theme }) => theme.fontSizes.xs};
+    overflow-wrap: anywhere;
+  }
+
+  @media (min-width: ${({ theme }) => theme.breakpoints.wide}) {
+    font-size: 0.68rem;
+
+    > span:last-child {
+      font-size: min(0.68rem, 3cqw);
+      white-space: nowrap;
+    }
   }
 `;
 
@@ -937,9 +1051,13 @@ const SignalPortrait = styled.div`
 const SignalEmail = styled.span`
   grid-column: 1 / -1;
   color: var(--neural-accent);
-  font: 0.68rem/1.35 ${({ theme }) => theme.fonts.mono};
+  font: ${({ theme }) => theme.fontSizes.xs}/1.35 ${({ theme }) => theme.fonts.mono};
   text-align: center;
   overflow-wrap: anywhere;
+
+  @media (min-width: ${({ theme }) => theme.breakpoints.wide}) {
+    font-size: 0.68rem;
+  }
 `;
 
 const Reveal = styled.span`
@@ -948,21 +1066,24 @@ const Reveal = styled.span`
   min-height: 0;
   align-self: start;
   color: ${({ theme }) => theme.colors.textLight};
-  font: 0.8rem/1.45 ${({ theme }) => theme.fonts.primary};
+  font: ${({ theme }) => theme.fontSizes.caption}/1.45 ${({ theme }) => theme.fonts.primary};
   text-align: justify;
   transition: grid-template-rows 180ms ease;
   padding-left: 2.1rem;
 
   > span { min-height: 0; overflow: hidden; }
+  @media (min-width: ${({ theme }) => theme.breakpoints.wide}) { font-size: 0.8rem; }
   @media (hover: none) { grid-template-rows: 1fr; }
   @media (prefers-reduced-motion: reduce) { transition: none; }
 `;
 
 const Statistic = styled(Link)`
+  --statistic-bar-height: 5px;
   display: grid;
-  grid-template-rows: auto auto 5px auto;
+  grid-template-rows: auto auto var(--statistic-bar-height) auto;
+  align-content: end;
   gap: 0.4rem;
-  flex: 0 0 auto;
+  flex: 1 0 auto;
   padding: 0.7rem 0;
   border-bottom: 1px solid var(--neural-line);
   color: ${({ theme }) => theme.colors.text};
@@ -975,6 +1096,11 @@ const Statistic = styled(Link)`
   }
 
   &:focus-visible { outline: 1px solid var(--neural-accent); outline-offset: -1px; }
+
+  @media (min-width: ${({ theme }) => theme.breakpoints.wide}) {
+    flex: 0 0 auto;
+    align-content: normal;
+  }
 
   @media (max-width: ${({ theme }) => theme.breakpoints.mobile}) {
     padding: 1rem 0;
@@ -1001,7 +1127,11 @@ const StatisticHeader = styled.span`
 
 const StatisticIndex = styled.span`
   color: var(--neural-accent);
-  font: 0.6rem/1.4 ${({ theme }) => theme.fonts.mono};
+  font: ${({ theme }) => theme.fontSizes.xs}/1.4 ${({ theme }) => theme.fonts.mono};
+
+  @media (min-width: ${({ theme }) => theme.breakpoints.wide}) {
+    font-size: 0.6rem;
+  }
 `;
 
 const StatisticValue = styled.span`
@@ -1010,8 +1140,12 @@ const StatisticValue = styled.span`
 `;
 
 const Unit = styled.span`
-  font: 0.65rem/1 ${({ theme }) => theme.fonts.mono};
+  font: ${({ theme }) => theme.fontSizes.xs}/1 ${({ theme }) => theme.fonts.mono};
   letter-spacing: 0;
+
+  @media (min-width: ${({ theme }) => theme.breakpoints.wide}) {
+    font-size: 0.65rem;
+  }
 `;
 
 const StatisticLabel = styled.span`
@@ -1025,12 +1159,16 @@ const StatisticSubtitle = styled.span`
   min-width: 0;
   margin-left: 2.1rem;
   color: ${({ theme }) => theme.colors.textLight};
-  font: 0.68rem/1.35 ${({ theme }) => theme.fonts.mono};
+  font: ${({ theme }) => theme.fontSizes.caption}/1.35 ${({ theme }) => theme.fonts.mono};
+
+  @media (min-width: ${({ theme }) => theme.breakpoints.wide}) {
+    font-size: 0.68rem;
+  }
 `;
 
 const MicroBar = styled.span`
   display: flex;
-  height: 5px;
+  height: var(--statistic-bar-height);
   min-width: 0;
   margin-left: 2.1rem;
   overflow: hidden;
@@ -1049,7 +1187,7 @@ const MicroSegment = styled.span<{ $weight: number; $tone?: 'primary' | 'seconda
 const CareerTimeline = styled.span`
   position: relative;
   display: block;
-  height: 5px;
+  height: var(--statistic-bar-height);
   margin-left: 2.1rem;
   overflow: hidden;
   border-radius: 3px;
@@ -1076,7 +1214,7 @@ const ConnectionMicro = styled(MicroBar)`
 
   > span {
     position: absolute;
-    top: 0.5px;
+    top: calc((var(--statistic-bar-height) - 4px) / 2);
     width: 4px;
     height: 4px;
     border-radius: 50%;
@@ -1141,6 +1279,16 @@ const FootprintMetrics = styled.div`
     background: var(--neural-line);
     content: '';
   }
+
+  @media (max-width: ${({ theme }) => theme.breakpoints.mobile}) {
+    row-gap: 0.75rem;
+    margin-bottom: 2.5rem;
+
+    &::before {
+      top: calc(16.6667% - 0.25rem);
+      bottom: calc(16.6667% - 0.25rem);
+    }
+  }
 `;
 
 const FootprintMetric = styled.div`
@@ -1171,6 +1319,7 @@ const FootprintValue = styled.span`
   color: var(--neural-accent);
   font: 500 clamp(1.7rem, 2.4vw, 2.2rem)/1 ${({ theme }) => theme.fonts.primary};
   letter-spacing: -0.06em;
+
 `;
 
 const FootprintText = styled.span`
@@ -1178,7 +1327,7 @@ const FootprintText = styled.span`
   flex-direction: column;
   min-width: 0;
   color: ${({ theme }) => theme.colors.text};
-  font-size: 0.76rem;
+  font-size: ${({ theme }) => theme.fontSizes.caption};
   font-weight: ${({ theme }) => theme.fontWeights.medium};
   line-height: 1.35;
 `;
@@ -1190,7 +1339,11 @@ const FootprintLabel = styled.span`
 const FootprintNote = styled.span`
   margin-top: 0.15rem;
   color: ${({ theme }) => theme.colors.textLight};
-  font: 0.75rem/1.4 ${({ theme }) => theme.fonts.mono};
+  font: ${({ theme }) => theme.fontSizes.caption}/1.4 ${({ theme }) => theme.fonts.mono};
+
+  @media (min-width: ${({ theme }) => theme.breakpoints.wide}) {
+    font-size: 0.72rem;
+  }
 `;
 
 const IndustryOverview = styled.div`
@@ -1198,12 +1351,16 @@ const IndustryOverview = styled.div`
   margin-top: auto;
   padding-top: 0.7rem;
   border-top: 1px solid var(--neural-line);
+
+  @media (max-width: ${({ theme }) => theme.breakpoints.mobile}) {
+    padding-top: 2.5rem;
+  }
 `;
 
 const IndustryList = styled.ul`
   display: flex;
   flex-wrap: wrap;
-  gap: 0.1rem;
+  gap: 0.35rem;
   margin: 0;
   padding: 0;
   list-style: none;
@@ -1213,16 +1370,33 @@ const IndustryList = styled.ul`
     border: 1px solid var(--neural-line);
     border-radius: 3px;
     color: ${({ theme }) => theme.colors.text};
-    font-size: 0.7rem;
+    font-size: ${({ theme }) => theme.fontSizes.xs};
     line-height: 1.35;
+  }
+
+  @media (min-width: ${({ theme }) => theme.breakpoints.wide}) {
+    gap: 0.1rem;
+    li { font-size: 0.7rem; }
   }
 `;
 
 const SnapshotOverview = styled.div`
   flex: 0 0 auto;
   padding-top: 0.7rem;
+
+  @media (max-width: ${({ theme }) => theme.breakpoints.mobile}) {
+    padding-top: 2.5rem;
+  }
 `;
 
 const SnapshotList = styled(IndustryList)`
   li:last-child { color: ${({ theme }) => theme.colors.textLight}; }
+  li:last-child ${CompactLearning} > span { color: var(--neural-accent); }
+
+  @media (min-width: ${({ theme }) => theme.breakpoints.wide}) {
+    li:last-child strong {
+      color: var(--neural-accent);
+      font-weight: ${({ theme }) => theme.fontWeights.normal};
+    }
+  }
 `;

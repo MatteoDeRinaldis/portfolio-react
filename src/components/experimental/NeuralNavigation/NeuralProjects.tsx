@@ -30,10 +30,10 @@ const ProjectCard = ({ project, technologyLabel }: {
   technologyLabel: string;
 }) => (
   <article>
-    <NeuralCardHeading as="h4">
-      {project.client}
+    <PersonalCardHeading as="h4">
+      <span>{project.client}</span>
       {workInProgressProjects.has(project.client) && <WipBadge title="Work in Progress" aria-label="Work in Progress">WIP</WipBadge>}
-    </NeuralCardHeading>
+    </PersonalCardHeading>
     <ProjectDescription>{project.description}</ProjectDescription>
     <NeuralCardBadgeList aria-label={`${project.client}: ${technologyLabel}`} role="list">
       {project.technologies.map((technology) => <NeuralCardBadge key={technology}>{technology}</NeuralCardBadge>)}
@@ -312,11 +312,18 @@ const ProjectsContent = styled.div`
 `;
 
 const PersonalPanel = styled.div<{ $measuring: boolean }>`
-  ${({ $measuring }) => $measuring && `
+  ${({ $measuring, theme }) => $measuring && `
     position: absolute;
     inset: 0 0 auto;
     visibility: hidden;
     pointer-events: none;
+
+    @media (max-width: ${theme.breakpoints.compact}) {
+      button {
+        visibility: hidden;
+        transition: none;
+      }
+    }
   `}
 `;
 
@@ -325,7 +332,7 @@ const TabNavigation = styled.div`
   flex-wrap: wrap;
   align-items: flex-end;
   gap: ${({ theme }) => theme.spacing[4]};
-  margin-bottom: ${({ theme }) => theme.spacing[6]};
+  margin-bottom: ${({ theme }) => theme.spacing[4]};
   border-bottom: 1px solid ${({ theme }) => theme.colors.border};
 `;
 
@@ -333,6 +340,10 @@ const TabList = styled.div`
   display: flex;
   flex-wrap: wrap;
   gap: ${({ theme }) => theme.spacing[4]};
+
+  @media (max-width: ${({ theme }) => theme.breakpoints.mobile}) {
+    margin-top: 0.5rem;
+  }
 `;
 
 const Tab = styled.button`
@@ -362,6 +373,7 @@ const CompanyTabList = styled(TabList)`
   @media (max-width: ${({ theme }) => theme.breakpoints.compact}) {
     width: 100%;
     justify-content: space-between;
+    margin-top: 0.5rem;
     margin-left: 0;
   }
 `;
@@ -371,21 +383,38 @@ const CompanyDetails = styled.p`
   min-width: 0;
   margin: 0;
   color: ${({ theme }) => theme.colors.textLight};
-  font: 0.7rem/1.5 ${({ theme }) => theme.fonts.mono};
+  font: ${({ theme }) => theme.fontSizes.xs}/1.5 ${({ theme }) => theme.fonts.mono};
   overflow-wrap: anywhere;
+
+  @media (min-width: ${({ theme }) => theme.breakpoints.wide}) {
+    font-size: 0.7rem;
+  }
+`;
+
+const PersonalCardHeading = styled(NeuralCardHeading)`
+  display: flex;
+  align-items: flex-start;
+  gap: 0.5rem;
+
+  > span {
+    flex: 1;
+    min-width: 0;
+  }
 `;
 
 const WipBadge = styled.abbr`
-  display: inline-block;
-  margin-left: 0.5rem;
+  flex: none;
   padding: 0.15rem 0.35rem;
   border: 1px solid rgba(232, 199, 125, 0.45);
   border-radius: ${({ theme }) => theme.borderRadius.sm};
   background: rgba(232, 199, 125, 0.08);
   color: #e8c77d;
-  font: 600 0.625rem/1.2 ${({ theme }) => theme.fonts.mono};
+  font: 600 ${({ theme }) => theme.fontSizes.xs}/1.2 ${({ theme }) => theme.fonts.primary};
   text-decoration: none;
-  vertical-align: middle;
+
+  @media (min-width: ${({ theme }) => theme.breakpoints.wide}) {
+    font-size: 0.625rem;
+  }
 `;
 
 const FlipCard = styled.article`
@@ -430,11 +459,15 @@ const FlipButton = styled.button`
   border: 0;
   background: transparent;
   color: var(--neural-accent);
-  font: 0.7rem/1.5 ${({ theme }) => theme.fonts.mono};
+  font: ${({ theme }) => theme.fontSizes.xs}/1.5 ${({ theme }) => theme.fonts.mono};
   cursor: pointer;
 
   &:hover { text-decoration: underline; }
   &:focus-visible { outline: 1px solid var(--neural-accent); outline-offset: 3px; }
+
+  @media (min-width: ${({ theme }) => theme.breakpoints.wide}) {
+    font-size: 0.7rem;
+  }
 `;
 
 const ProjectDescription = styled.p`
@@ -442,6 +475,7 @@ const ProjectDescription = styled.p`
   color: ${({ theme }) => theme.colors.textLight};
   font-size: ${({ theme }) => theme.fontSizes.sm};
   line-height: 1.7;
+  text-align: justify;
   overflow-wrap: anywhere;
 `;
 
@@ -465,7 +499,7 @@ const ProfessionalDescription = styled(ProjectDescription)`
   }
 `;
 
-const CompactTechnologyList = styled(NeuralCardBadgeList)<{ $count: number }>`
+const CompactTechnologyList = styled(NeuralCardBadgeList) <{ $count: number }>`
   flex: 0 1 auto;
   min-height: 0;
   grid-template-columns: repeat(${({ $count }) => $count >= 10 ? 4 : $count > 6 ? 3 : 2}, minmax(0, 1fr));
@@ -479,8 +513,13 @@ const CompactTechnologyList = styled(NeuralCardBadgeList)<{ $count: number }>`
   > li {
     min-height: ${({ $count }) => $count >= 10 ? '1.5rem' : '2.5rem'};
     padding: ${({ $count, theme }) => $count >= 10 ? `0.125rem ${theme.spacing[1]}` : `${theme.spacing[1]} ${theme.spacing[2]}`};
-    font-size: ${({ $count, theme }) => $count >= 10 ? '0.675rem' : theme.fontSizes.xs};
+    font-size: ${({ theme }) => theme.fontSizes.xs};
   }
+
+  @media (min-width: ${({ theme }) => theme.breakpoints.wide}) {
+    > li { font-size: ${({ $count, theme }) => $count >= 10 ? '0.675rem' : theme.fontSizes.xs}; }
+  }
+
   &:focus-visible { outline: 1px solid var(--neural-accent); outline-offset: -1px; }
 
   @media (max-width: ${({ theme }) => theme.breakpoints.compact}) {
