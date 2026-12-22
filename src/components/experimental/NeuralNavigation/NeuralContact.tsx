@@ -1,8 +1,8 @@
 import { useRef } from 'react';
 import styled from 'styled-components';
 import { useTranslation } from '../../../i18n';
-import { ContactFormSection } from '../../../pages/Contact';
-import { ContactForm, FormRow } from '../../../pages/Contact.styles';
+import { ContactFormSection } from '../../ContactForm/ContactFormSection';
+import { ContactForm, FormRow } from '../../ContactForm/ContactFormSection.styles';
 import { Copy } from './NeuralContent.styles';
 import { neuralCardBackground } from './NeuralNavigation.styles';
 

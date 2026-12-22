@@ -1,13 +1,13 @@
 import React, { FC, lazy, Suspense, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { ThemeProvider } from 'styled-components';
 import { BrowserRouter, Link, Routes, Route, useLocation, useNavigate } from 'react-router-dom';
-import { FiArrowUp, FiDownload, FiFileText, FiLock, FiMoon, FiSun, FiX } from 'react-icons/fi';
+import { FiArrowUp, FiDownload, FiFileText, FiLock, FiX } from 'react-icons/fi';
 import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
 import styled from 'styled-components';
 import { version } from '../package.json';
 import { LanguageProvider, useTranslation, type Language } from './i18n';
 import { GlobalStyle } from './styles/GlobalStyle';
-import { darkTheme, lightTheme, neuralColors, type Theme } from './styles/theme';
+import { darkTheme, neuralColors } from './styles/theme';
 import { NeuralNavigation } from './components/experimental/NeuralNavigation/NeuralNavigation';
 import { neuralContentPaddingRight, scrollTopButtonStyles } from './components/experimental/NeuralNavigation/NeuralNavigation.styles';
 import { defaultNodes } from './components/experimental/NeuralNavigation/nodes';
@@ -21,7 +21,7 @@ import {
   PdfModalFooter,
   PdfModalHeader,
   PdfModalTitle,
-} from './components/Footer/Footer.styles';
+} from './components/Modal.styles';
 import { PrivacyPolicy, privacyPolicyLastUpdated } from './pages/PrivacyPolicy';
 import { Seo } from './seo/Seo';
 import { normalizePath } from './seo/seoConfig';
@@ -44,7 +44,7 @@ const AppLayout = styled.div`
   min-height: 100dvh;
   min-width: 0;
   overflow-x: clip;
-  background-color: ${({ theme }) => theme.mode === 'dark' ? neuralColors.darkBackground : theme.colors.background};
+  background-color: ${neuralColors.darkBackground};
 
   @media (max-width: ${({ theme }) => theme.breakpoints.compact}) {
     padding-bottom: var(--footer-height, 5rem);
@@ -58,11 +58,8 @@ const MainContent = styled.main`
   min-width: 0;
 `;
 
-type ThemeMode = Theme['mode'];
-
-const interfaceConfig: { fixedLanguage?: Language; fixedTheme?: ThemeMode } = {
+const interfaceConfig: { fixedLanguage?: Language } = {
   fixedLanguage: 'en',
-  fixedTheme: 'dark',
 };
 
 const Controls = styled.div`
@@ -83,12 +80,11 @@ const ControlButton = styled.button`
   font: 0.7rem/1 ${({ theme }) => theme.fonts.mono};
 
   &[aria-pressed='true'] {
-    color: ${({ theme }) => theme.mode === 'dark' ? neuralColors.darkAccent : neuralColors.lightAccent};
+    color: ${neuralColors.darkAccent};
     font-weight: ${({ theme }) => theme.fontWeights.bold};
   }
 
   &:focus-visible { outline: 2px solid currentColor; outline-offset: -2px; }
-  svg { width: 1.15rem; height: 1.15rem; }
 `;
 
 const LegalFooter = styled.footer`
@@ -124,7 +120,7 @@ const LegalFooter = styled.footer`
     grid-template-columns: minmax(0, 1fr) auto;
     gap: 0.5rem;
     padding: 0.75rem 1rem calc(0.75rem + env(safe-area-inset-bottom, 0px));
-    background-color: ${({ theme }) => theme.mode === 'dark' ? neuralColors.darkBackground : theme.colors.background};
+    background-color: ${neuralColors.darkBackground};
 
     .legal-copy { display: contents; }
     .copyright { grid-column: 1 / -1; }
@@ -169,14 +165,14 @@ class CvViewerErrorBoundary extends React.Component<{ children: React.ReactNode;
 }
 
 const NeuralModalContent = styled(PdfModalContent)`
-  --modal-accent: ${({ theme }) => theme.mode === 'dark' ? neuralColors.darkAccent : neuralColors.lightAccent};
-  --modal-accent-line: ${({ theme }) => theme.mode === 'dark' ? 'rgba(155, 218, 215, 0.24)' : 'rgba(23, 96, 95, 0.35)'};
+  --modal-accent: ${neuralColors.darkAccent};
+  --modal-accent-line: rgba(155, 218, 215, 0.24);
   border-color: var(--modal-accent-line);
-  background: ${({ theme }) => theme.mode === 'dark' ? neuralColors.darkBackground : theme.colors.surface};
+  background: ${neuralColors.darkBackground};
 
   ${PdfModalHeader}, ${PdfModalFooter} {
     border-color: var(--modal-accent-line);
-    background: ${({ theme }) => theme.mode === 'dark' ? neuralColors.darkBackground : theme.colors.surface};
+    background: ${neuralColors.darkBackground};
   }
 
   ${PdfModalTitle} svg, ${PdfModalFooter} time { color: var(--modal-accent); }
@@ -188,7 +184,7 @@ const NeuralModalContent = styled(PdfModalContent)`
 
     &:hover {
       border-color: var(--modal-accent);
-      background: ${({ theme }) => theme.mode === 'dark' ? 'rgba(155, 218, 215, 0.08)' : 'rgba(23, 96, 95, 0.06)'};
+      background: rgba(155, 218, 215, 0.08);
       color: var(--modal-accent);
     }
 
@@ -196,7 +192,7 @@ const NeuralModalContent = styled(PdfModalContent)`
   }
 
   ${PdfDocument} {
-    background: ${({ theme }) => theme.mode === 'dark' ? neuralColors.darkSurface : theme.colors.background};
+    background: ${neuralColors.darkSurface};
     scrollbar-color: var(--modal-accent-line) transparent;
   }
 `;
@@ -213,26 +209,12 @@ const PrivacyDocumentArea = styled.div`
 const PrivacyScrollTopButton = styled.button<{ $visible: boolean }>`
   --neural-accent: var(--modal-accent);
   --neural-line: var(--modal-accent-line);
-  --neural-background: ${({ theme }) => theme.mode === 'dark' ? neuralColors.darkBackground : theme.colors.background};
+  --neural-background: ${neuralColors.darkBackground};
   ${scrollTopButtonStyles}
   position: absolute;
   right: 1rem;
   bottom: 1rem;
 `;
-
-const LEGACY_THEME_STORAGE_KEYS = ['theme', 'portfolio-theme', 'portfolio-theme-mode'];
-
-const cleanupLegacyThemeStorage = () => {
-  if (typeof window === 'undefined') {
-    return;
-  }
-
-  try {
-    LEGACY_THEME_STORAGE_KEYS.forEach((key) => window.localStorage.removeItem(key));
-  } catch {
-    // Ignore storage access failures while cleaning legacy values.
-  }
-};
 
 const ScrollToTop: FC = () => {
   const { pathname } = useLocation();
@@ -244,7 +226,7 @@ const ScrollToTop: FC = () => {
   return null;
 };
 
-const InterfaceControls: FC<{ themeMode: ThemeMode; onToggleTheme: () => void }> = ({ themeMode, onToggleTheme }) => {
+const InterfaceControls: FC = () => {
   const { language, setLanguage } = useTranslation();
 
   return (
@@ -255,21 +237,11 @@ const InterfaceControls: FC<{ themeMode: ThemeMode; onToggleTheme: () => void }>
           <ControlButton type="button" lang="it" aria-pressed={language === 'it'} onClick={() => setLanguage('it')}>IT</ControlButton>
         </div>
       )}
-      {!interfaceConfig.fixedTheme && (
-        <ControlButton
-          type="button"
-          aria-label={language === 'it' ? 'Cambia tema' : 'Toggle theme'}
-          aria-pressed={themeMode === 'light'}
-          onClick={onToggleTheme}
-        >
-          {themeMode === 'dark' ? <FiMoon aria-hidden="true" /> : <FiSun aria-hidden="true" />}
-        </ControlButton>
-      )}
     </Controls>
   );
 };
 
-const NeuralRoute: FC<{ theme: Theme; themeMode: ThemeMode; onToggleTheme: () => void }> = ({ theme, themeMode, onToggleTheme }) => {
+const NeuralRoute: FC = () => {
   const { pathname } = useLocation();
   const navigate = useNavigate();
   const selected = defaultNodes.find((node) => node.route === normalizePath(pathname).toLowerCase());
@@ -277,11 +249,10 @@ const NeuralRoute: FC<{ theme: Theme; themeMode: ThemeMode; onToggleTheme: () =>
   return (
     <NeuralNavigation
       application
-      theme={theme}
       showHome={normalizePath(pathname).toLowerCase() === '/'}
       selectedId={selected?.id ?? null}
       onReturnToNetwork={() => navigate('/')}
-      controls={<InterfaceControls themeMode={themeMode} onToggleTheme={onToggleTheme} />}
+      controls={<InterfaceControls />}
     />
   );
 };
@@ -294,7 +265,6 @@ const AppContent: FC = () => {
   const isPrivacyOpen = normalizePath(location.pathname).toLowerCase() === '/privacy-policy';
   const privacyBackgroundLocation = location.state?.backgroundLocation;
   const routeLocation = privacyBackgroundLocation ?? location;
-  const [themeMode, setThemeMode] = useState<ThemeMode>(() => 'dark');
   const [isDownloadingCv, setIsDownloadingCv] = useState(false);
   const [cvDownloadError, setCvDownloadError] = useState(false);
   const [isCvOpen, setIsCvOpen] = useState(false);
@@ -309,7 +279,6 @@ const AppContent: FC = () => {
   const cvCloseRef = useRef<HTMLButtonElement>(null);
   const privacyCloseRef = useRef<HTMLButtonElement>(null);
   const activeModalRef = useRef<{ dialog: HTMLElement; trigger: HTMLElement | null } | null>(null);
-  const effectiveThemeMode = interfaceConfig.fixedTheme ?? themeMode;
 
   useEffect(() => {
     if (!isPrivacyOpen) setShowPrivacyScrollTop(false);
@@ -336,10 +305,9 @@ const AppContent: FC = () => {
   }, []);
 
   useEffect(() => {
-    document.documentElement.dataset.theme = effectiveThemeMode;
-    document.documentElement.style.colorScheme = effectiveThemeMode;
-    cleanupLegacyThemeStorage();
-  }, [effectiveThemeMode]);
+    document.documentElement.dataset.theme = darkTheme.mode;
+    document.documentElement.style.colorScheme = darkTheme.mode;
+  }, []);
 
   useEffect(() => {
     document.documentElement.lang = language;
@@ -454,10 +422,6 @@ const AppContent: FC = () => {
     return () => controller.abort();
   }, [isCvOpen]);
 
-  const toggleThemeMode = () => {
-    setThemeMode((currentTheme) => (currentTheme === 'light' ? 'dark' : 'light'));
-  };
-
   const handleDownloadCv = async () => {
     setCvDownloadError(false);
     setIsDownloadingCv(true);
@@ -471,8 +435,7 @@ const AppContent: FC = () => {
     }
   };
 
-  const activeTheme = effectiveThemeMode === 'light' ? lightTheme : darkTheme;
-  const neuralInterface = <NeuralRoute theme={activeTheme} themeMode={effectiveThemeMode} onToggleTheme={toggleThemeMode} />;
+  const neuralInterface = <NeuralRoute />;
 
   useEffect(() => {
     const isProduction =
@@ -499,7 +462,7 @@ const AppContent: FC = () => {
   }, []);
 
   return (
-    <ThemeProvider theme={activeTheme}>
+    <ThemeProvider theme={darkTheme}>
         <ScrollToTop />
         <Seo />
         <GlobalStyle $fullViewport />

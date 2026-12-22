@@ -123,9 +123,6 @@
   },
   "settings": {
     "label": "Settings",
-    "darkMode": "Dark mode",
-    "light": "Light",
-    "dark": "Dark",
     "italian": "Italian language"
   },
   "pages": {

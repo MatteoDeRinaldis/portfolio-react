@@ -1079,7 +1079,7 @@ const SignalPortrait = styled.div`
   padding: 0.2rem;
   border: 1px solid var(--neural-line);
   border-radius: 50%;
-  background: ${({ theme }) => theme.mode === 'dark' ? neuralColors.darkSurface : theme.colors.background};
+  background: ${neuralColors.darkSurface};
 `;
 
 const SignalEmail = styled.span`

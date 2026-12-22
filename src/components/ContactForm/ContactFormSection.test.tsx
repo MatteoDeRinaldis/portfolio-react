@@ -14,13 +14,13 @@ import {
   vi,
 } from 'vitest';
 import { ThemeProvider } from 'styled-components';
-import { Contact } from './Contact';
-import { lightTheme } from '../styles/theme';
+import { ContactFormSection } from './ContactFormSection';
+import { darkTheme } from '../../styles/theme';
 
-const renderContact = () =>
+const renderContact = (request?: typeof fetch) =>
   render(
-    <ThemeProvider theme={lightTheme}>
-      <Contact />
+    <ThemeProvider theme={darkTheme}>
+      <ContactFormSection request={request} />
     </ThemeProvider>,
   );
 
@@ -207,4 +207,16 @@ test.each([
   expect(
     screen.queryByRole('status'),
   ).not.toBeInTheDocument();
+});
+
+test('an injected request is used instead of global fetch', async () => {
+  const request = vi.fn<typeof fetch>().mockResolvedValue(new Response(JSON.stringify({ success: true })));
+
+  renderContact(request);
+  fillForm();
+  submit();
+
+  await waitFor(() => expect(screen.getByRole('status')).toHaveTextContent('contact.sendSuccess'));
+  expect(request).toHaveBeenCalledTimes(1);
+  expect(fetchMock).not.toHaveBeenCalled();
 });

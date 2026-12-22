@@ -38,7 +38,7 @@ import profileImage from '../../../assets/img/MDR_Wireframe_Profile.webp';
 import { getLocalizedPersonalProjects, getLocalizedProfessionalExperiences } from '../../../data/cv';
 import { engineerTechnologies, frontendTechnologies } from '../../../data/technologyLogos';
 import { useTranslation } from '../../../i18n';
-import { darkTheme, type Theme } from '../../../styles/theme';
+import { darkTheme } from '../../../styles/theme';
 import LogoLoop from '../../react-bits/LogoLoop';
 import { aboutIcons } from './aboutIcons';
 import { NeuralHome } from './NeuralHome';
@@ -81,7 +81,6 @@ type Props = {
   nodes?: readonly NeuralNode[];
   selectedId?: string | null;
   onReturnToNetwork?: () => void;
-  theme?: Theme;
   controls?: ReactNode;
   application?: boolean;
   showHome?: boolean;
@@ -138,7 +137,6 @@ export const NeuralNavigation = ({
   nodes = defaultNodes,
   selectedId: routeSelectedId,
   onReturnToNetwork,
-  theme = darkTheme,
   controls,
   application = false,
   showHome = false,
@@ -189,7 +187,7 @@ export const NeuralNavigation = ({
   const [hoveredId, setHoveredId] = useState<string | null>(null);
   const [focusedId, setFocusedId] = useState<string | null>(null);
   const [homeActiveId, setHomeActiveId] = useState<string | null>(null);
-  const compactQuery = `(max-width: ${theme.breakpoints.compact})`;
+  const compactQuery = `(max-width: ${darkTheme.breakpoints.compact})`;
   const [isCompact, setIsCompact] = useState(() => typeof window !== 'undefined' && window.matchMedia(compactQuery).matches);
   const [isAtTop, setIsAtTop] = useState(() => typeof window === 'undefined' || window.scrollY <= 0);
   const [showScrollTop, setShowScrollTop] = useState(false);
@@ -258,7 +256,7 @@ export const NeuralNavigation = ({
   };
 
   return (
-    <ThemeProvider theme={theme}>
+    <ThemeProvider theme={darkTheme}>
       <Prototype $application={application}>
         <Header $application={application}>
           <div>

@@ -1,15 +1,6 @@
 import { createGlobalStyle } from 'styled-components';
-import soraFont from '../assets/fonts/Sora.ttf';
 
 export const GlobalStyle = createGlobalStyle<{ $fullViewport?: boolean }>`
-  @font-face {
-    font-family: 'Sora';
-    src: url(${soraFont}) format('truetype');
-    font-weight: 100 800;
-    font-style: normal;
-    font-display: swap;
-  }
-
   * {
     margin: 0;
     padding: 0;

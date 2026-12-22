@@ -1,10 +1,9 @@
 import React from 'react';
-import { cleanup, fireEvent, render, screen, within } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react';
 import { afterEach, beforeEach, expect, test, vi } from 'vitest';
 import App from './App';
 
-vi.mock('motion/react', async (importOriginal) => {
-  const actual = await importOriginal<typeof import('motion/react')>();
+vi.mock('motion/react', async () => {
   const { createElement, forwardRef } = await import('react');
   const motionProps = new Set(['initial', 'animate', 'exit', 'transition']);
   const components = new Map<string, ReturnType<typeof forwardRef<HTMLElement, Record<string, unknown>>>>();
@@ -22,12 +21,15 @@ vi.mock('motion/react', async (importOriginal) => {
   });
 
   return {
-    ...actual,
     AnimatePresence: ({ children }: { children: React.ReactNode }) => children,
     motion,
     useReducedMotion: () => true,
   };
 });
+
+vi.mock('./components/experimental/NeuralNavigation/NeuralNavigation', () => ({
+  NeuralNavigation: ({ controls }: { controls?: React.ReactNode }) => <div>Neural navigation{controls}</div>,
+}));
 
 vi.mock('./components/Footer/CvPdfViewer', () => ({
   default: () => (
@@ -51,11 +53,11 @@ const getTrigger = (kind: ModalKind) => kind === 'CV'
 const openModal = async (kind: ModalKind) => {
   const trigger = getTrigger(kind);
   trigger.focus();
-  fireEvent.click(trigger);
+  expect(trigger).toHaveFocus();
+  await act(async () => { fireEvent.click(trigger); });
 
   const dialog = screen.getByRole('dialog', { name: modalNames[kind].name });
   const close = within(dialog).getByRole('button', { name: modalNames[kind].close });
-  if (kind === 'CV') await within(dialog).findByRole('link', { name: 'CV preview link' });
   return { dialog, close, trigger };
 };
 
@@ -95,6 +97,15 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
+test('uses dark mode without exposing a theme switch', () => {
+  render(<App />);
+
+  expect(document.documentElement).toHaveAttribute('data-theme', 'dark');
+  expect(document.documentElement.style.colorScheme).toBe('dark');
+  expect(document.documentElement).toHaveAttribute('lang', 'en');
+  expect(screen.queryByRole('button', { name: /toggle theme/i })).not.toBeInTheDocument();
+});
+
 test('opening the CV modal focuses its close button', async () => {
   render(<App />);
 
@@ -129,7 +140,7 @@ test('Tab and Shift+Tab wrap between the CV download button and viewer link', as
 
   const { dialog, close, trigger } = await openModal('CV');
   const download = within(dialog).getByRole('button', { name: 'Download CV' });
-  const previewLink = within(dialog).getByRole('link', { name: 'CV preview link' });
+  const previewLink = await within(dialog).findByRole('link', { name: 'CV preview link' });
 
   expect(close).toHaveFocus();
   download.focus();

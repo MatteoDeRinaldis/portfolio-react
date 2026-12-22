@@ -2,22 +2,11 @@
 
 ## React Bits
 
-The following components in [`src/components/react-bits/`](./src/components/react-bits/) are copied or adapted from React Bits by David Haz. The source links point to the corresponding React Bits component pages, which provide the upstream source code.
+The following retained component in [`src/components/react-bits/`](./src/components/react-bits/) is copied or adapted from React Bits by David Haz. The source link points to the corresponding React Bits component page, which provides the upstream source code.
 
 | Component | Local files | Upstream source |
 | --- | --- | --- |
-| BorderGlow | `BorderGlow.tsx`, `BorderGlow.css` | [Border Glow](https://reactbits.dev/components/border-glow) |
-| Carousel | `Carousel.jsx`, `Carousel.css`, `Carousel.d.ts` | [Carousel](https://reactbits.dev/components/carousel) |
-| ChromaGrid | `ChromaGrid.tsx`, `ChromaGrid.css` | [Chroma Grid](https://reactbits.dev/components/chroma-grid) |
-| Crosshair | `Crosshair.tsx` | [Crosshair](https://reactbits.dev/animations/crosshair) |
-| FoldText | `FoldText.tsx`, `FoldText.css` | [Fold Text](https://reactbits.dev/text-animations/fold-text) |
-| GradualBlur | `GradualBlur.jsx`, `GradualBlur.css`, `GradualBlur.d.ts` | [Gradual Blur](https://reactbits.dev/animations/gradual-blur) |
 | LogoLoop | `LogoLoop.jsx`, `LogoLoop.css`, `LogoLoop.d.ts` | [Logo Loop](https://reactbits.dev/animations/logo-loop) |
-| RotatingText | `RotatingText.tsx`, `RotatingText.css` | [Rotating Text](https://reactbits.dev/text-animations/rotating-text) |
-| ShinyText | `ShinyText.tsx`, `ShinyText.css` | [Shiny Text](https://reactbits.dev/text-animations/shiny-text) |
-| TargetCursor | `TargetCursor.tsx`, `TargetCursor.css` | [Target Cursor](https://reactbits.dev/animations/target-cursor) |
-| TrueFocus | `TrueFocus.tsx`, `TrueFocus.css` | [True Focus](https://reactbits.dev/text-animations/true-focus) |
-| CompactCarousel | `CompactCarousel.styles.ts` | Portfolio-specific styled wrapper adapting the [Carousel](https://reactbits.dev/components/carousel) |
 
 ### Author
 
@@ -25,7 +14,7 @@ David Haz
 
 ### Applicable license
 
-The React Bits source used for these components was licensed under the **MIT + Commons Clause License Condition v1.0**. Its copyright and permission notice, reproduced below, is from the upstream license as of the source version used in this repository ([upstream license at the corresponding revision](https://github.com/DavidHDev/react-bits/blob/d965399df489c7b8da3874e07d716c0d98ab39fd/LICENSE.md)).
+The React Bits source used for this component was licensed under the **MIT + Commons Clause License Condition v1.0**. Its copyright and permission notice, reproduced below, is from the upstream license as of the source version used in this repository ([upstream license at the corresponding revision](https://github.com/DavidHDev/react-bits/blob/d965399df489c7b8da3874e07d716c0d98ab39fd/LICENSE.md)).
 
 MIT + Commons Clause License Condition v1.0
 
