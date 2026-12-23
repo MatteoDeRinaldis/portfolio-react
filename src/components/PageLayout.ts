@@ -16,28 +16,3 @@ export const PageWrapper = styled.div.attrs({
     padding-left: ${({ theme }) => theme.spacing[4]};
   }
 `;
-
-export const PageTitle = styled.h2.attrs({
-  className: 'page-title',
-})`
-  font-size: ${({ theme }) => theme.fontSizes['3xl']};
-  color: ${({ theme }) => theme.colors.secondary};
-`;
-
-export const PageDescription = styled.p.attrs({
-  className: 'page-description',
-})`
-  font-size: ${({ theme }) => theme.fontSizes.base};
-  color: ${({ theme }) => theme.colors.textLight};
-  line-height: 1.8;
-`;
-
-export const PageSection = styled.section.attrs({
-  className: 'page-section',
-})`
-  margin-bottom: ${({ theme }) => theme.spacing[12]};
-
-  &:last-child {
-    margin-bottom: 0;
-  }
-`;

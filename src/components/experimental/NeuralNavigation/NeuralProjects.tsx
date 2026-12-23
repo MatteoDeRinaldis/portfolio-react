@@ -30,9 +30,9 @@ const ProjectCard = ({ project, technologyLabel }: {
   technologyLabel: string;
 }) => (
   <article>
-    <PersonalCardHeading as="h4">
+    <PersonalCardHeading as="h3">
       <span>{project.client}</span>
-      {workInProgressProjects.has(project.client) && <WipBadge title="Work in Progress" aria-label="Work in Progress">WIP</WipBadge>}
+      {workInProgressProjects.has(project.client) && <WipBadge title="Work in Progress">WIP</WipBadge>}
     </PersonalCardHeading>
     <ProjectDescription>{project.description}</ProjectDescription>
     <NeuralCardBadgeList aria-label={`${project.client}: ${technologyLabel}`} role="list">
@@ -67,7 +67,7 @@ const ProfessionalProjectCard = ({ project, technologyLabel }: {
     <FlipCard>
       <FlipContent $flipped={flipped}>
         <FlipFace $background={neuralCardBackground} aria-hidden={flipped}>
-          <NeuralCardHeading as="h4">{project.client}</NeuralCardHeading>
+          <NeuralCardHeading as="h3">{project.client}</NeuralCardHeading>
           <ProfessionalDescription
             tabIndex={flipped ? -1 : 0}
             onPointerDown={(event) => {
@@ -89,7 +89,7 @@ const ProfessionalProjectCard = ({ project, technologyLabel }: {
           </FlipButton>
         </FlipFace>
         <FlipFace $back $background={neuralCardBackground} id={backId} aria-hidden={!flipped}>
-          <NeuralCardHeading as="h4">{project.client}</NeuralCardHeading>
+          <NeuralCardHeading as="h3">{project.client}</NeuralCardHeading>
           <CompactTechnologyList
             $count={project.technologies.length}
             aria-label={`${project.client}: ${technologyLabel}`}

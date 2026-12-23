@@ -3,8 +3,13 @@ import type { CSSProperties, Key, ReactNode } from 'react';
 export type LogoItem = {
   node?: ReactNode;
   src?: string;
+  srcSet?: string;
+  sizes?: string;
+  width?: number | string;
+  height?: number | string;
   alt?: string;
   title?: string;
+  ariaLabel?: string;
   href?: string;
   hoverColor?: string;
   focusable?: boolean;

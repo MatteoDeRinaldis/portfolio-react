@@ -123,9 +123,6 @@
   },
   "settings": {
     "label": "Impostazioni",
-    "darkMode": "Tema scuro",
-    "light": "Chiaro",
-    "dark": "Scuro",
     "italian": "Lingua italiana"
   },
   "pages": {

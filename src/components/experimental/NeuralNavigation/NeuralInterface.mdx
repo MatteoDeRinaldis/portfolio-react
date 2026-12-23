@@ -1,0 +1,31 @@
+import { Meta } from '@storybook/addon-docs/blocks';
+
+<Meta title="Experimental/Neural Interface Guide" tags={['!autodocs']} />
+
+# Neural Interface Guide
+
+The portfolio's active interface is a network of sections rather than a conventional page menu. `App.tsx` uses `NeuralRoute` to match the current pathname to a node, show Home at `/`, and return to the network at `/`.
+
+## Architecture
+
+- `NeuralNavigation.tsx` renders the network and selected panel. `nodes.ts` defines the About, Projects, Skills and Contact destinations, their translation keys, and lazy-loaded section content.
+- `NeuralHome.tsx` renders the Home overview and switches visualizations on hover or focus. It reads actual portfolio statistics and industry data from `src/data/cv.ts`.
+- `NeuralSkills.tsx` and `NeuralProjects.tsx` use `HorizontalCardCarousel.tsx` for cards. The skills section supplies search and an empty state; project cards supply their own content and professional flip behavior.
+- `LogoLoop` supplies the technology rail. The skills rail uses technology documentation links; the About, Projects and Contact rails use decorative, programmatically focusable items excluded from Tab navigation.
+- `ContactFormSection` is the reusable form in `src/components/ContactForm`, used by `NeuralContact.tsx`. It uses React Hook Form for validation and submission state; Storybook supplies mock requests instead of sending real messages.
+
+## Technologies and conventions
+
+- React 19, TypeScript and Vite 8; React Router handles client-side routes.
+- `styled-components` provides shared theme tokens and neural styles. `NeuralNavigation.styles.ts` defines the neural accent, line and background variables; the global Storybook preview supplies `darkTheme` and `GlobalStyle`.
+- English and Italian strings are provided by `src/i18n/translations`; the shared language provider supplies translations.
+- React Icons supplies portfolio icons. Motion and CSS animations are used by the interface, with reduced-motion handling in the relevant components. Tailwind is opt-in with the `tw:` prefix; Preflight is disabled to preserve global styles.
+- React Bits-derived components are attributed in `THIRD_PARTY_NOTICES.md`.
+
+## Storybook organization
+
+- **Experimental**: Neural Navigation, Neural Home, Horizontal Card Carousel and this guide.
+- **React Bits**: LogoLoop.
+- **Pages**: Contact form states.
+
+Component stories generate their own Docs pages. Use the Controls table where available; React content, callbacks and refs stay in the stories rather than becoming artificial controls. Home visualizations are triggered through hover or focus, and the contact stories exercise the real form with local mocks. Run `npm run storybook` to browse the documentation.

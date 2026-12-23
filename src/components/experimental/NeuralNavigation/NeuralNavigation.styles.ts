@@ -6,9 +6,9 @@ import { neuralColors } from '../../../styles/theme';
 export const neuralContentPaddingRight = '4.5rem';
 
 export const Prototype = styled.section<{ $application?: boolean }>`
-  --neural-accent: ${({ theme }) => theme.mode === 'dark' ? neuralColors.darkAccent : neuralColors.lightAccent};
-  --neural-line: ${({ theme }) => theme.mode === 'dark' ? 'rgba(155, 218, 215, 0.24)' : 'rgba(23, 96, 95, 0.4)'};
-  --neural-background: ${({ theme }) => theme.mode === 'dark' ? neuralColors.darkBackground : theme.colors.background};
+  --neural-accent: ${neuralColors.darkAccent};
+  --neural-line: rgba(155, 218, 215, 0.24);
+  --neural-background: ${neuralColors.darkBackground};
   --neural-footer-height: ${({ $application }) => $application ? 'var(--footer-height, 5rem)' : '0px'};
   --neural-content-start: calc(25.35% + 180px + 3rem + 90px);
   --neural-content-padding-right: ${neuralContentPaddingRight};
@@ -230,8 +230,8 @@ export const Network = styled.div<{ $showContent: boolean; $showHome?: boolean }
   @media (max-width: ${({ theme }) => theme.breakpoints.compact}) {
     display: ${({ $showContent }) => ($showContent ? 'none' : 'block')};
     height: ${({ $showHome }) => ($showHome ? '480px' : 'auto')};
-    ${({ $showHome, theme }) => $showHome && css`
-      --neural-line: ${theme.mode === 'dark' ? 'rgba(155, 218, 215, 0.4)' : 'rgba(23, 96, 95, 0.55)'};
+    ${({ $showHome }) => $showHome && css`
+      --neural-line: rgba(155, 218, 215, 0.4);
       transform: translateY(var(--neural-home-network-offset));
     `}
   }
@@ -256,7 +256,7 @@ export const PortraitFrame = styled.div<{ $application?: boolean; $home?: boolea
   padding: 0.6rem;
   border: 1px solid rgba(155, 218, 215, 0.35);
   border-radius: 50%;
-  background: ${({ theme }) => theme.mode === 'dark' ? neuralColors.darkSurface : theme.colors.background};
+  background: ${neuralColors.darkSurface};
   transform: translate(-30%, -50%);
 
   &::after {

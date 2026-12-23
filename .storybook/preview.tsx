@@ -1,25 +1,28 @@
 import type { Preview } from '@storybook/react-vite';
+import type { A11yParameters } from '@storybook/addon-a11y';
 import { ThemeProvider } from 'styled-components';
 import { LanguageProvider } from '../src/i18n';
 import { GlobalStyle } from '../src/styles/GlobalStyle';
-import { darkTheme, lightTheme } from '../src/styles/theme';
+import { darkTheme } from '../src/styles/theme';
 import '../src/styles/tailwind.css';
 
 const preview: Preview = {
-  globalTypes: {
-    theme: {
-      description: 'Application theme',
-      toolbar: {
-        title: 'Theme',
-        items: ['dark', 'light'],
-        dynamicTitle: true,
+  tags: ['autodocs'],
+  parameters: {
+    a11y: {
+      test: 'todo',
+      config: {
+        // Keep the addon's default-disabled landmark best practice in the diagnostic baseline.
+        rules: [{ id: 'region', enabled: true }],
       },
-    },
+      options: {
+        runOnly: ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22a', 'wcag22aa', 'best-practice'],
+      },
+    } satisfies A11yParameters,
   },
-  initialGlobals: { theme: 'dark' },
   decorators: [
-    (Story, context) => (
-      <ThemeProvider theme={context.globals.theme === 'light' ? lightTheme : darkTheme}>
+    (Story) => (
+      <ThemeProvider theme={darkTheme}>
         <LanguageProvider>
           <GlobalStyle />
           <Story />

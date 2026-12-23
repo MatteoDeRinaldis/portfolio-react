@@ -15,7 +15,6 @@ export const neuralColors = {
   darkBackground: '#171a1b',
   darkSurface: '#0c1112',
   darkAccent: '#9bdad7',
-  lightAccent: '#17605f',
 } as const;
 
 type FontConfig = {
@@ -50,7 +49,7 @@ type Transitions = Record<string, string>;
 type Shadows = Record<string, string>;
 
 export type Theme = {
-  mode: 'light' | 'dark';
+  mode: 'dark';
   colors: Colors;
   fonts: FontConfig;
   fontSizes: FontSizes;
@@ -124,23 +123,6 @@ const sharedTheme = {
     md: '0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -1px rgba(0, 0, 0, 0.06)',
     lg: '0 10px 15px -3px rgba(0, 0, 0, 0.1), 0 4px 6px -2px rgba(0, 0, 0, 0.05)',
     xl: '0 20px 25px -5px rgba(0, 0, 0, 0.1), 0 10px 10px -5px rgba(0, 0, 0, 0.04)',
-  },
-};
-
-export const lightTheme: Theme = {
-  mode: 'light',
-  ...sharedTheme,
-  colors: {
-    primary: '#111111',
-    secondary: '#4b4b4b',
-    background: '#f4f4f1',
-    surface: '#ffffff',
-    text: '#121212',
-    textLight: '#5f5f5f',
-    border: 'rgba(17, 17, 17, 0.12)',
-    success: '#2d3a2d',
-    warning: '#5e4d3b',
-    error: '#4e2a2a',
   },
 };
 
