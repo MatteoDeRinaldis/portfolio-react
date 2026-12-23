@@ -168,12 +168,50 @@ const position = (track: HTMLElement, vertical = false) => {
   return Number(match[vertical ? 2 : 1]);
 };
 
+const loopPeriod = (track: HTMLElement, vertical = false) => {
+  const lists = track.querySelectorAll<HTMLElement>('.logoloop__list');
+  const root = track.parentElement;
+  if (lists.length < 2 || !root) throw new Error('LogoLoop copies not available for movement measurement');
+  const first = lists[0].getBoundingClientRect();
+  const second = lists[1].getBoundingClientRect();
+  const scale = root.offsetWidth ? root.getBoundingClientRect().width / root.offsetWidth || 1 : 1;
+  const period = ((vertical ? second.top - first.top : second.left - first.left) / scale);
+  if (period <= 6) throw new Error(`LogoLoop period is too small: ${period}`);
+  return period;
+};
+
 const waitForTrack = (track: HTMLElement) => waitFor(() => expect(track.style.transform).toMatch(/^translate3d\(/));
 
 const waitForTravel = async (track: HTMLElement, sign: number, vertical = false) => {
   await waitForTrack(track);
-  const start = position(track, vertical);
-  await waitFor(() => expect((position(track, vertical) - start) * sign).toBeGreaterThan(3), { timeout: 2500 });
+  let previous = position(track, vertical);
+  let period = loopPeriod(track, vertical);
+  let distance = 0;
+  let samples = 0;
+  await waitFor(async () => {
+    const current = await new Promise<number>(resolve => requestAnimationFrame(() => resolve(position(track, vertical))));
+    const nextPeriod = loopPeriod(track, vertical);
+    if (Math.abs(nextPeriod - period) > 0.01) {
+      distance = 0;
+      samples = 0;
+    } else {
+      const raw = current - previous;
+      // The track wraps once per copy; retain the direction of the shortest delta.
+      const delta = raw - Math.round(raw / period) * period;
+      const directional = delta * sign;
+      if (directional < 0) {
+        distance = 0;
+        samples = 0;
+      } else if (directional > 0) {
+        distance += directional;
+        samples++;
+      }
+    }
+    previous = current;
+    period = nextPeriod;
+    expect(samples).toBeGreaterThanOrEqual(2);
+    expect(distance).toBeGreaterThan(3);
+  }, { timeout: 2500 });
 };
 
 const waitForStill = async (track: HTMLElement, vertical = false) => {
